@@ -154,7 +154,7 @@ def stitch_gaps(graph, records, tree, terminals, locate, config, report, denied)
             if (z - c[2] if outgoing else c[2] - z) > config.stitch_climb_m:
                 continue
             best[r["fid"]] = (distance, r, t)
-        return [locate(r, t) for _, r, t in best.values()]
+        return [locate(r, t) for _, r, t in sorted(best.values(), key=lambda item: item[0])]
 
     def near(nid, candidates, max_distance):
         c = graph.nodes[nid]["coordinate"]
@@ -189,6 +189,18 @@ def stitch_gaps(graph, records, tree, terminals, locate, config, report, denied)
             for terminal in near(n, loadings, config.stitch_base_m):
                 if graph.nodes[terminal]["coordinate"][2] <= z:
                     add(n, terminal, "Run ends above a nearby lift (base area)")
+        # Last resorts, still graded by steepness: no lift without a way in, and
+        # no run that simply ends. Each takes only the nearest candidate.
+        for terminal in loadings:
+            if graph.in_degree(terminal) == 0:
+                for source in nearest_per_trail(terminal, config.stitch_base_m, outgoing=False):
+                    if add(source, terminal, "Run passes above a lift with no other way in"):
+                        break
+        for n in bottoms:
+            if graph.out_degree(n) == 0:
+                for target in nearest_per_trail(n, config.stitch_base_m, outgoing=True):
+                    if add(n, target, "Run ends near a lower run"):
+                        break
 
 
 def build_graph(runs, lifts, spots=(), config=None, approved_connectors=(), blocked_stitches=()):

@@ -154,8 +154,52 @@
         "blue",
         "black"
       ],
-      "status": "todo",
-      "reported_by": "Chair 12's top station is 670 m from any run (data error?)"
+      "reported_by": "Was cut off; fixed by graded links (97 m traverse to White Bark Ridge)"
+    },
+    {
+      "from": {
+        "name": "Easy Over",
+        "end": "top"
+      },
+      "to": {
+        "name": "Broadway Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: Easy Over was a dead end"
+    },
+    {
+      "from": {
+        "name": "Stump Alley Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Panorama Gondola Lower",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: nothing reached Panorama Gondola Lower"
+    },
+    {
+      "from": {
+        "name": "Canyon Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Chair 7",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: nothing reached Chair 7"
     }
   ]
 }
