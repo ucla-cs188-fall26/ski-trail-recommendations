@@ -1,0 +1,7 @@
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.row > :first-child { flex: 1 1 240px; }
+.tired {
+  min-height: 44px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--ice); background: #fff;
+  color: var(--navy); font-weight: 600; cursor: pointer; margin-bottom: 12px;
+}
+.on { border-color: var(--navy-2); background: var(--glacier); }

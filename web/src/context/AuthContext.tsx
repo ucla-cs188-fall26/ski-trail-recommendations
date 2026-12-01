@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { SkierProfile, DaySession } from '../models/profile';
+import { DEMO_PROFILE, type SkierProfile, type DaySession } from '../models/profile';
 import type { AuthErrorCode, AuthService, AuthUser, Session } from '../services/auth/types';
 import type { ProfileErrorCode, ProfilePatch, ProfileService } from '../services/profile/types';
 import type { Result } from '../services/result';
@@ -13,6 +13,8 @@ export interface AuthContextValue {
   profile: SkierProfile | null;
   signUp(email: string, password: string): Promise<Result<Session, AuthErrorCode>>;
   signIn(email: string, password: string): Promise<Result<Session, AuthErrorCode>>;
+  /** Sign in as the demo skier "Alex", reset to the preset profile (skips onboarding). */
+  startDemo(): Promise<Result<Session, AuthErrorCode>>;
   signOut(): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   validateResetToken(token: string): Promise<boolean>;
@@ -23,6 +25,9 @@ export interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+export const DEMO_EMAIL = 'alex.demo@trailwise.dev';
+const DEMO_PASSWORD = 'demo-skier-2026';
 
 export function AuthProvider({ auth, profiles, children }: { auth: AuthService; profiles: ProfileService; children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -69,6 +74,17 @@ export function AuthProvider({ auth, profiles, children }: { auth: AuthService; 
     return res;
   }, [auth, applySession]);
 
+  const startDemo = useCallback(async () => {
+    let res = await auth.signIn(DEMO_EMAIL, DEMO_PASSWORD);
+    if (!res.ok) res = await auth.signUp(DEMO_EMAIL, DEMO_PASSWORD);
+    if (!res.ok) return res;
+    const { id, email } = res.data.user;
+    if (!(await profiles.getProfile(id))) await profiles.createProfile(id, email);
+    await profiles.updateProfile(id, DEMO_PROFILE);
+    await applySession(res.data);
+    return res;
+  }, [auth, profiles, applySession]);
+
   const signOut = useCallback(async () => {
     await auth.signOut();
     await applySession(null);
@@ -88,6 +104,7 @@ export function AuthProvider({ auth, profiles, children }: { auth: AuthService; 
     profile,
     signUp,
     signIn,
+    startDemo,
     signOut,
     requestPasswordReset: (email) => auth.requestPasswordReset(email, `${window.location.origin}/reset-password`),
     validateResetToken: (token) => auth.validateResetToken(token),
@@ -95,7 +112,7 @@ export function AuthProvider({ auth, profiles, children }: { auth: AuthService; 
     updateProfile,
     getDaySession: async (mountainId, date) => (session ? profiles.getDaySession(session.user.id, mountainId, date) : null),
     saveDaySession: (s) => profiles.saveDaySession(s),
-  }), [status, session, profile, signUp, signIn, signOut, auth, updateProfile, profiles]);
+  }), [status, session, profile, signUp, signIn, startDemo, signOut, auth, updateProfile, profiles]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -19,9 +19,12 @@ export type Priority = 'avoid_lines' | 'most_skiing_per_ride' | 'variety';
 export type DetailLevel = 'simple' | 'detailed';
 export type AgeRange = 'under_18' | '18_24' | '25_34' | '35_49' | '50_64' | '65_plus';
 export type Energy = 'fresh' | 'ok' | 'tired';
+/** How much the skier ENJOYS a rating, separate from whether they can ski it (terrainComfort). */
+export type Enjoy = 'meh' | 'like' | 'love';
 
 export const RATINGS: readonly Rating[] = ['green', 'blue', 'black', 'doubleBlack'];
 export const COMFORT_LEVELS: readonly ComfortLevel[] = ['avoid', 'cautious', 'comfortable', 'love'];
+export const ENJOY_LEVELS: readonly Enjoy[] = ['meh', 'like', 'love'];
 export const TERRAIN_TYPES: readonly TerrainType[] = ['groomers', 'moguls', 'trees', 'park', 'steeps'];
 export const CONDITION_KINDS: readonly ConditionKind[] = ['ice', 'powder', 'slush', 'flatLight'];
 export const CONDITION_TOLERANCES: readonly ConditionTolerance[] = ['avoid', 'manageable', 'comfortable'];
@@ -29,6 +32,7 @@ export const PRIORITIES: readonly Priority[] = ['avoid_lines', 'most_skiing_per_
 export const AGE_RANGES: readonly AgeRange[] = ['under_18', '18_24', '25_34', '35_49', '50_64', '65_plus'];
 
 export type TerrainComfort = Record<Rating, ComfortLevel>;
+export type TerrainEnjoy = Record<Rating, Enjoy>;
 export type ConditionPrefs = Record<ConditionKind, ConditionTolerance>;
 
 export const DISPLAY_NAME_MAX = 60;
@@ -45,7 +49,10 @@ export interface SkierProfile {
   abilityClarifier: Clarifier | null;
   /** Refined ability 1..10 (see computeAbilityScore). */
   abilityScore: number | null;
+  /** Can ski it: the hard limit on which ratings routes may use. */
   terrainComfort: TerrainComfort;
+  /** Enjoy it: a soft preference. Easy-but-boring greens are "meh", not "avoid". */
+  terrainEnjoy: TerrainEnjoy;
   terrainLikes: TerrainType[];
   terrainAvoids: TerrainType[];
   conditions: ConditionPrefs;
@@ -101,6 +108,7 @@ export function createDefaultProfile(userId: string, email: string, now: Date = 
     abilityClarifier: null,
     abilityScore: null,
     terrainComfort: deriveTerrainComfort(3),
+    terrainEnjoy: { green: 'like', blue: 'like', black: 'like', doubleBlack: 'like' },
     terrainLikes: [],
     terrainAvoids: [],
     conditions: { ice: 'manageable', powder: 'manageable', slush: 'manageable', flatLight: 'manageable' },
@@ -226,6 +234,7 @@ export function validateProfile(p: SkierProfile): string[] {
   if (!inRange(p.onboardingStep, 0, 100)) errors.push('Invalid onboarding step.');
   for (const r of RATINGS) {
     if (!COMFORT_LEVELS.includes(p.terrainComfort?.[r])) errors.push(`Invalid comfort for ${r}.`);
+    if (!ENJOY_LEVELS.includes(p.terrainEnjoy?.[r])) errors.push(`Invalid enjoyment for ${r}.`);
   }
   const bad = [...p.terrainLikes, ...p.terrainAvoids].filter((t) => !TERRAIN_TYPES.includes(t));
   if (bad.length) errors.push('Unknown terrain type.');
@@ -290,3 +299,52 @@ export function effectivePreferences(profile: SkierProfile, session: DaySession 
     avoids: profile.terrainAvoids.filter((t) => !session.wantToday.includes(t)),
   };
 }
+
+// ---------- Backend preferences ----------
+
+/** Body of `preferences` in route and recommendation requests (backend/schemas.py PreferencesIn). */
+export interface RoutePreferences {
+  enjoy: Record<RouteDifficulty, Enjoy>;
+  challenge: number;
+  fall_concern: FallConcern;
+  flats_bother: FlatsBother;
+  likes: TerrainType[];
+  avoids: TerrainType[];
+  energy: Energy;
+}
+
+/** Profile + today's session → soft routing preferences. Ability stays in toRouteAllow. */
+export function toRoutePreferences(profile: SkierProfile, session: DaySession | null): RoutePreferences {
+  const prefs = effectivePreferences(profile, session);
+  const enjoy = profile.terrainEnjoy ?? createDefaultProfile('', '').terrainEnjoy;
+  return {
+    enjoy: { green: enjoy.green, blue: enjoy.blue, black: enjoy.black },
+    challenge: prefs.challenge,
+    fall_concern: profile.fallConcern,
+    flats_bother: profile.sport && profile.sport !== 'ski' && profile.flatsBother ? profile.flatsBother : 'no',
+    likes: prefs.likes,
+    avoids: prefs.avoids,
+    energy: prefs.energy,
+  };
+}
+
+/** Preset used by "Try the demo": the persona from our research. */
+export const DEMO_PROFILE: Partial<SkierProfile> = {
+  displayName: 'Alex',
+  sport: 'ski',
+  flatsBother: null,
+  abilityLevel: 3,
+  abilityClarifier: 'skid',
+  abilityScore: 5,
+  terrainComfort: { green: 'comfortable', blue: 'comfortable', black: 'avoid', doubleBlack: 'avoid' },
+  terrainEnjoy: { green: 'meh', blue: 'love', black: 'like', doubleBlack: 'like' },
+  terrainLikes: ['groomers'],
+  terrainAvoids: ['moguls'],
+  challengeAppetite: 3,
+  fallConcern: 'medium',
+  daysPerSeason: 4,
+  usualGroup: 'mixed_ability',
+  homeMountainId: 'mammoth',
+  recentMountainIds: ['mammoth'],
+  onboardingComplete: true,
+};

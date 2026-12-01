@@ -3,7 +3,7 @@ import { RATINGS, type SkierProfile } from '../models/profile';
 import { getMountain } from '../data/mountains';
 import {
   ABILITY_OPTIONS, AGE_LABELS, CHALLENGE_TEXT, CLARIFIER_OPTIONS, CONDITION_LABELS, CONDITION_OPTIONS, COMFORT_OPTIONS,
-  DETAIL_OPTIONS, FALL_OPTIONS, FLATS_OPTIONS, GROUP_OPTIONS, PRIORITY_OPTIONS, RATING_LABELS, SPORT_OPTIONS,
+  DETAIL_OPTIONS, ENJOY_OPTIONS, FALL_OPTIONS, FLATS_OPTIONS, GROUP_OPTIONS, PRIORITY_OPTIONS, RATING_LABELS, SPORT_OPTIONS,
   STEP_IDS, SUMMARY_SECTIONS, TERRAIN_LABELS, type StepId,
 } from './questions';
 import styles from './SkierCard.module.css';
@@ -40,17 +40,17 @@ export function SkierCard({ profile: p, onEdit }: { profile: SkierProfile; onEdi
         {p.abilityClarifier && <Row term="Steep, icy blue">{label(CLARIFIER_OPTIONS, p.abilityClarifier)}</Row>}
       </dl>
     ),
-    comfort: (
+    fit: (
       <dl>
-        {RATINGS.map((r) => (
-          <Row key={r} term={`${RATING_LABELS[r].symbol} ${RATING_LABELS[r].label}`}>{label(COMFORT_OPTIONS, p.terrainComfort[r])}</Row>
-        ))}
-      </dl>
-    ),
-    terrain: (
-      <dl>
+        {RATINGS.map((r) => {
+          const can = p.terrainComfort[r] === 'love' ? 'comfortable' : p.terrainComfort[r];
+          const text = can === 'avoid' ? "Won't route you here"
+            : `${label(COMFORT_OPTIONS, can)} · enjoy: ${label(ENJOY_OPTIONS, p.terrainEnjoy[r])}`;
+          return <Row key={r} term={`${RATING_LABELS[r].symbol} ${RATING_LABELS[r].label}`}>{text}</Row>;
+        })}
         <Row term="Likes">{p.terrainLikes.map((t) => TERRAIN_LABELS[t]).join(', ')}</Row>
         <Row term="Avoids">{p.terrainAvoids.map((t) => TERRAIN_LABELS[t]).join(', ')}</Row>
+        <Row term="Falls worry you">{label(FALL_OPTIONS, p.fallConcern)}</Row>
       </dl>
     ),
     conditions: (
@@ -63,7 +63,6 @@ export function SkierCard({ profile: p, onEdit }: { profile: SkierProfile; onEdi
     pace: (
       <dl>
         <Row term="Usual challenge">{CHALLENGE_TEXT[p.challengeAppetite]}</Row>
-        <Row term="Falls worry you">{label(FALL_OPTIONS, p.fallConcern)}</Row>
       </dl>
     ),
     experience: (

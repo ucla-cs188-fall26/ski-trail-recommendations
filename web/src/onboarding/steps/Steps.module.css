@@ -18,3 +18,4 @@
 .selectLabel { display: block; font-weight: 600; font-size: 0.95rem; margin-bottom: 6px; }
 .mountains { max-height: 240px; overflow-y: auto; padding-right: 4px; margin-bottom: 8px; }
 .selected { font-size: 0.9rem; color: var(--navy-2); margin: 0 0 12px; }
+.ratingRow { padding: 8px 0 4px; border-bottom: 1px solid var(--glacier); margin-bottom: 8px; }

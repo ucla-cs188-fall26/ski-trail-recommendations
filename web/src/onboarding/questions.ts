@@ -2,18 +2,20 @@
  * All onboarding wording lives here so teammates can tweak copy without touching components.
  */
 import type {
-  AgeRange, Clarifier, ComfortLevel, ConditionKind, ConditionTolerance, DetailLevel, FallConcern,
+  AgeRange, Clarifier, ComfortLevel, ConditionKind, Enjoy, ConditionTolerance, DetailLevel, FallConcern,
   FlatsBother, Priority, Rating, Sport, TerrainType, UsualGroup,
 } from '../models/profile';
 
-export const STEP_IDS = ['about', 'ability', 'comfort', 'terrain', 'conditions', 'pace', 'experience', 'crew'] as const;
+/** Every profile section, in Skier card order. */
+export const STEP_IDS = ['about', 'ability', 'fit', 'pace', 'conditions', 'experience', 'crew'] as const;
 export type StepId = (typeof STEP_IDS)[number];
+/** Onboarding asks only what routing and recommendations use; the rest is optional in Profile. */
+export const ONBOARDING_STEP_IDS: readonly StepId[] = ['about', 'ability', 'fit'];
 
 export const STEP_TITLES: Record<StepId, string> = {
   about: 'About you',
   ability: 'How do you ski?',
-  comfort: 'Comfort by trail rating',
-  terrain: 'Terrain you like or avoid',
+  fit: "What's fun for you",
   conditions: 'Conditions',
   pace: 'Pace and risk',
   experience: 'Your experience',
@@ -23,10 +25,9 @@ export const STEP_TITLES: Record<StepId, string> = {
 export const STEP_INTROS: Record<StepId, string> = {
   about: "Let's start with the basics.",
   ability: 'Ratings mean different things at different mountains, so pick what you actually do.',
-  comfort: 'We filled this in from your last answer. Adjust anything that feels off.',
-  terrain: 'Tap once to like, twice to avoid, three times to reset.',
+  fit: 'Being able to ski a run and enjoying it are different. We never route you down what you can\'t ski.',
   conditions: 'The same run can feel completely different depending on the snow.',
-  pace: "Your usual mood on the mountain. You can change it any day with \"Today's session\".",
+  pace: 'Your usual mood on the mountain. You can change it any day from the runs or map page.',
   experience: 'All optional. It helps us fine-tune suggestions.',
   crew: 'Who you ski with and what matters most on your day.',
 };
@@ -35,8 +36,7 @@ export const STEP_INTROS: Record<StepId, string> = {
 export const SUMMARY_SECTIONS: Record<StepId, string> = {
   about: 'About you',
   ability: 'Ability',
-  comfort: 'Comfort',
-  terrain: 'Terrain',
+  fit: 'Trails and terrain',
   conditions: 'Conditions',
   pace: 'Pace and risk',
   experience: 'Experience',
@@ -80,12 +80,20 @@ export const RATING_LABELS: Record<Rating, { label: string; symbol: string }> = 
   doubleBlack: { label: 'Double black', symbol: '◆◆' },
 };
 
+/** "Can ski it". Older profiles may hold 'love', which reads as Yes. */
 export const COMFORT_OPTIONS: { value: ComfortLevel; label: string }[] = [
-  { value: 'avoid', label: 'Avoid' },
-  { value: 'cautious', label: 'Cautious' },
-  { value: 'comfortable', label: 'Comfortable' },
+  { value: 'avoid', label: 'No' },
+  { value: 'cautious', label: 'Carefully' },
+  { value: 'comfortable', label: 'Yes' },
+];
+export const CAN_SKI_LABEL = 'Can ski it';
+export const ENJOY_LABEL = 'Enjoy it';
+export const ENJOY_OPTIONS: { value: Enjoy; label: string }[] = [
+  { value: 'meh', label: 'Meh' },
+  { value: 'like', label: 'Fine' },
   { value: 'love', label: 'Love' },
 ];
+export const TERRAIN_QUESTION = 'Terrain: tap once to like, twice to avoid';
 
 export const TERRAIN_LABELS: Record<TerrainType, string> = {
   groomers: 'Groomers',

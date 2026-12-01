@@ -8,6 +8,36 @@
     "ski_area": "../processed/mammoth_ski_area.geojson"
   },
   "connectors": null,
-  "camera": {"center": [-119.025, 37.639], "zoom": 13.1, "bearing": 210, "pitch": 55},
-  "bounds": [[-119.12, 37.58], [-118.92, 37.71]]
+  "camera": {
+    "center": [
+      -119.025,
+      37.639
+    ],
+    "zoom": 13.1,
+    "bearing": 210,
+    "pitch": 55
+  },
+  "bounds": [
+    [
+      -119.12,
+      37.58
+    ],
+    [
+      -118.92,
+      37.71
+    ]
+  ],
+  "routing": {
+    "uphill_noise_m": 5,
+    "stitch_trail_m": 120,
+    "stitch_lift_m": 120,
+    "stitch_climb_m": 6,
+    "stitch_base_m": 250,
+    "stitch_cost_factor": 3,
+    "infer_unrated": true,
+    "end_climb_m": 15,
+    "stitch_penalty_m": 25
+  },
+  "blocked_stitches": [],
+  "areas": "mammoth.areas.json"
 }

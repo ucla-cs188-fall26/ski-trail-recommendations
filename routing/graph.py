@@ -14,6 +14,9 @@ from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
 
 from .geometry import interpolate, length, project, valid_coordinate, xy
+from .metrics import infer_group, run_metrics
+
+END_ZONE_M = 150.0
 
 DIFFICULTIES = {"easy": "green", "novice": "green", "intermediate": "blue",
                 "advanced": "black", "expert": "black"}
@@ -25,6 +28,18 @@ class BuildConfig:
     endpoint_precision_m: float = 0.02
     review_distance_m: float = 8.0
     station_match_m: float = 15.0
+    # Gap stitching (off by default; resorts opt in from their manifest). The
+    # source data often stops short of the trail or lift it obviously feeds.
+    uphill_noise_m: float = 0.0     # keep in-trail rises up to this as flat sections
+    end_climb_m: float = 0.0        # ... and up to this within END_ZONE_M of a run's top or bottom,
+                                    # where lines are often drawn onto a ridge or across to the next run
+    stitch_trail_m: float = 0.0     # loose trail end -> nearest other trail
+    stitch_lift_m: float = 0.0      # loose trail end / lift terminal <-> lift terminal / trail
+    stitch_climb_m: float = 0.0     # a stitch may climb this much (skating across a flat)
+    stitch_base_m: float = 0.0      # still-loose run bottom -> any LOWER lift loading (base areas)
+    stitch_cost_factor: float = 3.0  # stitch weight = length x factor + stitch_penalty_m
+    stitch_penalty_m: float = 0.0    # fixed cost per stitch, so routes prefer real runs
+    infer_unrated: bool = False     # rate unrated runs green/blue/black from their steepness
 
     def __post_init__(self):
         if not 0 <= self.endpoint_precision_m <= 0.05:
@@ -33,6 +48,16 @@ class BuildConfig:
             raise ValueError("Intersection elevation tolerance must be 0–3 meters")
         if not 0 < self.review_distance_m <= 10 or not 0 < self.station_match_m <= 20:
             raise ValueError("Review distance must be 0–10 m and station matching 0–20 m")
+        if not all(0 <= v <= 20 for v in (self.uphill_noise_m, self.stitch_climb_m, self.end_climb_m)):
+            raise ValueError("Uphill noise, end climb and stitch climb must be 0–20 meters")
+        if not all(0 <= d <= 250 for d in (self.stitch_trail_m, self.stitch_lift_m, self.stitch_base_m)):
+            raise ValueError("Stitch distances must be 0–250 meters")
+        if self.stitch_cost_factor < 1:
+            raise ValueError("Stitch cost factor must be at least 1")
+
+    @property
+    def stitching(self):
+        return self.stitch_trail_m > 0 or self.stitch_lift_m > 0 or self.stitch_base_m > 0
 
 
 @dataclass
@@ -43,30 +68,136 @@ class Network:
     report: dict
 
 
-def load_graph(data_dir="data/processed", config=None, approved_connectors=()):
+def load_graph(data_dir="data/processed", config=None, approved_connectors=(), blocked_stitches=()):
     collections = []
     for name in ("runs", "lifts", "spots"):
         with (Path(data_dir) / f"mammoth_{name}.geojson").open() as source:
             collections.append(json.load(source)["features"])
-    return build_graph(*collections, config=config, approved_connectors=approved_connectors)
+    return build_graph(*collections, config=config, approved_connectors=approved_connectors,
+                       blocked_stitches=blocked_stitches)
 
 
-def edge_data(feature_id, properties, coordinates, kind):
+def difficulty_group(feature):
+    """green/blue/black/unknown for a feature record (inferred ratings included)."""
+    return feature.get("group") or DIFFICULTIES.get(feature["properties"].get("difficulty"), "unknown")
+
+
+def edge_data(feature_id, properties, coordinates, kind, group=None):
     distance = length(coordinates)
     factor = 4 if kind == "lift" else 1
     return dict(feature_id=feature_id, name=properties.get("name"),
                 difficulty=properties.get("difficulty"),
-                difficulty_group=DIFFICULTIES.get(properties.get("difficulty"), "unknown"),
+                difficulty_group=group or DIFFICULTIES.get(properties.get("difficulty"), "unknown"),
                 kind=kind, length_m=distance, weight=distance * factor,
                 coordinates=coordinates, required_features=[feature_id],
                 original_properties=properties)
 
 
-def build_graph(runs, lifts, spots=(), config=None, approved_connectors=()):
+def stitch_gaps(graph, records, tree, terminals, locate, config, report, denied):
+    """Join run ends and lift terminals that the source data leaves a few meters short.
+
+    Every stitch follows the direction of travel: a run piece's bottom flows into
+    a nearby feature, a piece's top is fed from one, a lift loads at its bottom
+    station and unloads at its top. Each end joins the nearest point of EACH
+    nearby feature it is not already joined to (lift tops feed several runs).
+    A stitch may climb at most ``stitch_climb_m``, costs ``stitch_cost_factor`` x
+    its length, and depends on both features, so the difficulty filter removes
+    it along with either side. Pieces split by a rejected uphill segment count
+    as separate runs.
+    """
+    starts = {(r["fid"], r["i"]) for r in records}
+    bottoms = [locate(r, 1.) for r in records if (r["fid"], r["i"] + 1) not in starts]
+    tops = [locate(r, 0.) for r in records if (r["fid"], r["i"] - 1) not in starts]
+    loose_bottoms = [n for n in bottoms if graph.out_degree(n) == 0]
+
+    def add(a, b, reason):
+        na, nb = graph.nodes[a], graph.nodes[b]
+        fa, fb = na["feature_id"], nb["feature_id"]
+        if a == b or fa == fb or frozenset((fa, fb)) in denied or graph.has_edge(a, b):
+            return False
+        if na["role"] == "loading" or nb["role"] == "unloading":
+            return False
+        ca, cb = na["coordinate"], nb["coordinate"]
+        if cb[2] - ca[2] > config.stitch_climb_m:
+            return False
+        distance = length([ca, cb])
+        # A stitch crosses open snow, so it is graded like a run: by its own steepness.
+        grade = max(ca[2] - cb[2], 0.) / distance * 100 if distance else 0.
+        group = infer_group({"max_grade": grade})
+        graph.add_edge(a, b, key=f"stitch:{a}:{b}", kind="stitch", length_m=distance,
+                       weight=distance * config.stitch_cost_factor + config.stitch_penalty_m,
+                       coordinates=[ca, cb], feature_id=None, required_features=[fa, fb],
+                       difficulty_group=group, grade=grade, reason=reason)
+        report["stitches"].append({"nodes": [a, b], "features": [fa, fb], "distance_m": distance,
+                                   "climb_m": max(cb[2] - ca[2], 0.), "grade": grade,
+                                   "difficulty_group": group, "reason": reason})
+        return True
+
+    def joined_features(nid, outgoing):
+        edges = graph.out_edges(nid) if outgoing else graph.in_edges(nid)
+        return {graph.nodes[b if outgoing else a]["feature_id"] for a, b in edges}
+
+    def nearest_per_trail(nid, max_distance, outgoing):
+        """Closest point on each other trail that nid can flow into (or be fed from)."""
+        nd = graph.nodes[nid]
+        c, point, best = nd["coordinate"], Point(xy(nd["coordinate"])), {}
+        skip = joined_features(nid, outgoing) | {nd["feature_id"]}
+        for i in tree.query(point.buffer(max_distance)):
+            r = records[int(i)]
+            if r["fid"] in skip or frozenset((r["fid"], nd["feature_id"])) in denied:
+                continue
+            distance = point.distance(r["line"])
+            if distance > max_distance or (r["fid"] in best and distance >= best[r["fid"]][0]):
+                continue
+            t = r["line"].project(point, normalized=True)
+            z = interpolate(r["a"], r["b"], t)[2]
+            if (z - c[2] if outgoing else c[2] - z) > config.stitch_climb_m:
+                continue
+            best[r["fid"]] = (distance, r, t)
+        return [locate(r, t) for _, r, t in best.values()]
+
+    def near(nid, candidates, max_distance):
+        c = graph.nodes[nid]["coordinate"]
+        return [n for n in candidates if length([c, graph.nodes[n]["coordinate"]]) <= max_distance]
+
+    if config.stitch_lift_m:
+        for terminal in terminals:
+            if graph.nodes[terminal]["role"] == "loading":
+                for b in near(terminal, bottoms, config.stitch_lift_m):
+                    add(b, terminal, "Run ends near lift loading")
+                # Runs that pass beside the loading station, not only ones ending there.
+                for source in nearest_per_trail(terminal, config.stitch_lift_m, outgoing=False):
+                    add(source, terminal, "Lift loading near trail")
+            else:
+                for target in nearest_per_trail(terminal, config.stitch_lift_m, outgoing=True):
+                    add(terminal, target, "Lift top near trail")
+    if config.stitch_trail_m:
+        for n in bottoms:
+            for target in nearest_per_trail(n, config.stitch_trail_m, outgoing=True):
+                add(n, target, "Run ends near another run")
+        for n in tops:
+            for source in nearest_per_trail(n, config.stitch_trail_m, outgoing=False):
+                add(source, n, "Run starts near another run")
+    if config.stitch_base_m:
+        # Mapped runs often stop where the groomed piste ends, short of the lift
+        # across an unmapped base-area flat. Only downhill moves are allowed here.
+        loadings = [t for t in terminals if graph.nodes[t]["role"] == "loading"]
+        for n in loose_bottoms:
+            if graph.out_degree(n):
+                continue
+            z = graph.nodes[n]["coordinate"][2]
+            for terminal in near(n, loadings, config.stitch_base_m):
+                if graph.nodes[terminal]["coordinate"][2] <= z:
+                    add(n, terminal, "Run ends above a nearby lift (base area)")
+
+
+def build_graph(runs, lifts, spots=(), config=None, approved_connectors=(), blocked_stitches=()):
+    """blocked_stitches: [{"features": [id_a, id_b]}] pairs that must never be stitched."""
     config = config or BuildConfig()
     graph = nx.MultiDiGraph()
     features, records, blocked = {}, [], []
     report = {"config": asdict(config), "excluded_features": [], "uphill_trail_segments": [],
+              "uphill_noise_segments": [], "stitches": [],
               "rejected_crossings": [], "overlapping_segments": [], "junctions": [],
               "station_issues": [], "nearby_endpoints_for_review": [],
               "endpoint_to_trail_candidates": [], "approved_connectors": []}
@@ -108,6 +239,12 @@ def build_graph(runs, lifts, spots=(), config=None, approved_connectors=()):
             reverse = coords[0][2] < coords[-1][2] if kind == "trail" else coords[0][2] > coords[-1][2]
             if reverse:
                 coords.reverse()
+            if kind == "trail":
+                record = features[fid]
+                record["metrics"] = run_metrics(coords)
+                if config.infer_unrated and props.get("difficulty") not in DIFFICULTIES:
+                    record["group"] = infer_group(record["metrics"])
+                    record["inferred"] = True
             if kind == "lift":
                 # Lift cable dips do not permit boarding/exiting mid-span.
                 low = node(fid, 0, coords[0], "loading", True)
@@ -143,17 +280,26 @@ def build_graph(runs, lifts, spots=(), config=None, approved_connectors=()):
                         report["station_issues"].append({"lift_id": fid, "node": nid, "reason": "Station inferred from elevated line endpoint"})
                 graph.add_edge(low, high, **edge_data(fid, props, coords, "lift"))
                 continue
+            along = [0.0]
+            for a, b in zip(coords, coords[1:]):
+                along.append(along[-1] + length([a, b]))
             for i, (a, b) in enumerate(zip(coords, coords[1:])):
                 if xy(a) == xy(b):
                     blocked.append({"feature_id": fid, "coordinates": [a, b], "reason": "Zero-length segment"})
                     continue
-                if b[2] > a[2]:
+                rise = b[2] - a[2]
+                at_end = along[i + 1] <= END_ZONE_M or along[-1] - along[i] <= END_ZONE_M
+                if rise > max(config.uphill_noise_m, config.end_climb_m if at_end else 0):
                     item = {"feature_id": fid, "name": props.get("name"), "segment": i,
-                            "rise_m": b[2] - a[2], "coordinates": [a, b], "reason": "Local uphill segment"}
+                            "rise_m": rise, "coordinates": [a, b], "reason": "Local uphill segment"}
                     blocked.append(item)
                     report["uphill_trail_segments"].append(item)
                     continue
-                records.append({"fid": fid, "i": i, "a": a, "b": b,
+                if rise > 0:
+                    # Elevation-model noise: a skier carries speed or skates through.
+                    report["uphill_noise_segments"].append({"feature_id": fid, "name": props.get("name"),
+                                                            "segment": i, "rise_m": rise})
+                records.append({"fid": fid, "i": i, "a": a, "b": b, "rise_m": max(rise, 0.),
                                 "last": len(coords) - 1, "line": LineString([xy(a), xy(b)]), "cuts": {0., 1.}})
 
     def locate(record, t):
@@ -255,13 +401,20 @@ def build_graph(runs, lifts, spots=(), config=None, approved_connectors=()):
                 "elevations_m": [nd["coordinate"][2], graph.nodes[other]["coordinate"][2]],
                 "coordinates": [nd["coordinate"], graph.nodes[other]["coordinate"]],
                 "reason": "Nearby geometry only; physical access must be reviewed"})
+    if config.stitching:
+        stitch_gaps(graph, records, tree, terminals, locate, config, report,
+                    {frozenset(item["features"]) for item in blocked_stitches})
     for r in records:
         cuts = sorted(r["cuts"])
         for t, u in zip(cuts, cuts[1:]):
             a, b = locate(r, t), locate(r, u)
             if a != b:
-                graph.add_edge(a, b, **edge_data(r["fid"], features[r["fid"]]["properties"],
-                    [graph.nodes[a]["coordinate"], graph.nodes[b]["coordinate"]], "trail"))
+                data = edge_data(r["fid"], features[r["fid"]]["properties"],
+                                 [graph.nodes[a]["coordinate"], graph.nodes[b]["coordinate"]], "trail",
+                                 difficulty_group(features[r["fid"]]))
+                if r["rise_m"]:
+                    data["rise_m"] = r["rise_m"] * (u - t)
+                graph.add_edge(a, b, **data)
 
     # Connect only nearly identical endpoint positions automatically. Actual gaps
     # are proposals, not edges: a reviewer must establish navigability.
@@ -315,7 +468,7 @@ def build_graph(runs, lifts, spots=(), config=None, approved_connectors=()):
                 "role": nd["role"], "distance_to_nearest_trail_m": nearest[0],
                 "nearest_trail_coordinate": nearest[1], "trail_id": nearest[2],
                 "trail_minus_station_elevation_m": nearest[1][2] - nd["coordinate"][2]})
-    allowed = {fid for fid, f in features.items() if f["kind"] == "lift" or f["properties"].get("difficulty") in DIFFICULTIES}
+    allowed = {fid for fid, f in features.items() if f["kind"] == "lift" or difficulty_group(f) != "unknown"}
     filtered = graph.subgraph([n for n, d in graph.nodes(data=True) if d["feature_id"] in allowed])
     report["default_difficulty_graph"] = {"nodes": filtered.number_of_nodes(),
         "edges": filtered.number_of_edges(), "weak_components": nx.number_weakly_connected_components(filtered),

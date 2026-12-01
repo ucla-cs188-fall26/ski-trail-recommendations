@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppRoutes } from '../App';
 import { renderWithProviders, makeServices, seedUser, ONBOARDED, type Services } from '../test/utils';
+import { stubBackend } from '../test/fakeBackend';
 import { localDateKey } from '../models/profile';
 import type { ProfilePatch } from '../services/profile/types';
 
@@ -17,10 +18,10 @@ async function open(route: string, patch: ProfilePatch = {}, services: Services 
 }
 
 describe('tab bar', () => {
-  it('shows Mountains, Map and Profile tabs and marks the current one', async () => {
+  it('shows Mountains, Runs, Map and Profile tabs and marks the current one', async () => {
     await open('/');
     const nav = await screen.findByRole('navigation', { name: /main/i });
-    for (const name of [/mountains/i, /map/i, /profile/i]) expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
+    for (const name of [/mountains/i, /runs/i, /map/i, /profile/i]) expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /mountains/i })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(within(nav).getByRole('link', { name: /profile/i }));
     await waitForPath('/profile');
@@ -31,6 +32,7 @@ describe('tab bar', () => {
     const { unmount } = await open('/', { recentMountainIds: ['mammoth'] });
     const nav = await screen.findByRole('navigation', { name: /main/i });
     expect(within(nav).getByRole('link', { name: /map/i })).toHaveAttribute('href', '/m/mammoth/map');
+    expect(within(nav).getByRole('link', { name: /runs/i })).toHaveAttribute('href', '/m/mammoth');
     unmount();
     localStorage.clear();
     await open('/');
@@ -86,95 +88,90 @@ describe('Find my mountain', () => {
   });
 });
 
-describe("Today's session", () => {
-  it('opens on the first visit today, prefilled from the profile', async () => {
-    await open('/m/mammoth', { challengeAppetite: 4 });
-    const d = await screen.findByRole('dialog', { name: /today.s session/i });
-    expect(within(d).getByRole('slider', { name: /today.s challenge/i })).toHaveValue('4');
-    expect(within(d).getByRole('radio', { name: /^ok$/i })).toHaveAttribute('aria-checked', 'true');
+describe('Recommended runs (mountain page)', () => {
+  const lastBody = (mock: ReturnType<typeof stubBackend>) => {
+    const calls = mock.mock.calls.filter(([url]) => String(url).endsWith('/recommendations'));
+    return JSON.parse(String(calls[calls.length - 1][1]!.body));
+  };
+
+  it('lists runs that fit, with reasons and fit labels, and no pop-up', async () => {
+    stubBackend();
+    await open('/m/mammoth', { terrainComfort: { green: 'comfortable', blue: 'cautious', black: 'avoid', doubleBlack: 'avoid' } });
+    const runs = await screen.findByRole('list', { name: /runs/i });
+    expect(within(runs).getByRole('heading', { name: 'Broadway' })).toBeInTheDocument();
+    expect(within(runs).getByText(/great fit/i)).toBeInTheDocument();
+    expect(within(runs).getByText(/you love blues/i)).toBeInTheDocument();
+    expect(within(runs).getByText(/main lodge · via broadway express/i)).toBeInTheDocument();
+    expect(screen.getByText(/only green, blue runs/i)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('saves today\'s choices and shows them on the page', async () => {
-    const { services, userId } = await open('/m/mammoth');
-    const d = await screen.findByRole('dialog', { name: /today.s session/i });
-    fireEvent.change(within(d).getByRole('slider', { name: /today.s challenge/i }), { target: { value: '5' } });
-    await userEvent.click(within(d).getByRole('radio', { name: /fresh/i }));
-    await userEvent.click(within(d).getByRole('checkbox', { name: /steeps/i }));
-    await userEvent.type(within(d).getByLabelText(/meeting point/i), 'Main Lodge at noon');
-    await userEvent.click(within(d).getByRole('button', { name: /save/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await services.profiles.getDaySession(userId, 'mammoth', today())).toMatchObject({
-      challengeToday: 5, energy: 'fresh', wantToday: ['steeps'], meetingPoint: { name: 'Main Lodge at noon' },
+  it('sends the profile\'s allowed ratings and preferences', async () => {
+    const mock = stubBackend();
+    await open('/m/mammoth', {
+      terrainComfort: { green: 'comfortable', blue: 'cautious', black: 'avoid', doubleBlack: 'avoid' },
+      terrainEnjoy: { green: 'meh', blue: 'love', black: 'like', doubleBlack: 'like' },
+      fallConcern: 'high', challengeAppetite: 2,
     });
-    expect(screen.getByText(/push me/i)).toBeInTheDocument();
-    expect(screen.getByText(/main lodge at noon/i)).toBeInTheDocument();
+    await screen.findByRole('list', { name: /runs/i });
+    expect(lastBody(mock)).toMatchObject({
+      allow: ['green', 'blue'],
+      preferences: { enjoy: { green: 'meh', blue: 'love', black: 'like' }, challenge: 2, fall_concern: 'high' },
+    });
   });
 
-  it('does not save a blank meeting point', async () => {
+  it('filters by area', async () => {
+    const mock = stubBackend();
+    await open('/m/mammoth');
+    await screen.findByRole('list', { name: /runs/i });
+    await userEvent.click(within(screen.getByRole('group', { name: /area/i })).getByRole('button', { name: /canyon lodge/i }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Broadway' })).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Holiday' })).toBeInTheDocument();
+    expect(lastBody(mock).area).toBe('canyon');
+  });
+
+  it('one tap sets today\'s mood and re-ranks', async () => {
+    const mock = stubBackend();
     const { services, userId } = await open('/m/mammoth');
-    const d = await screen.findByRole('dialog', { name: /today.s session/i });
+    await screen.findByRole('list', { name: /runs/i });
+    await userEvent.click(screen.getByRole('radio', { name: /push me/i }));
+    await userEvent.click(screen.getByRole('switch', { name: /tired legs/i }));
+    await waitFor(async () => expect(await services.profiles.getDaySession(userId, 'mammoth', today()))
+      .toMatchObject({ challengeToday: 5, energy: 'tired' }));
+    // Tired takes one step off today's challenge.
+    await waitFor(() => expect(lastBody(mock).preferences).toMatchObject({ challenge: 4, energy: 'tired' }));
+  });
+
+  it('saves a meeting point from "Meeting point & more", ignoring blanks', async () => {
+    stubBackend();
+    const { services, userId } = await open('/m/mammoth');
+    await userEvent.click(await screen.findByRole('button', { name: /meeting point & more/i }));
+    let d = await screen.findByRole('dialog', { name: /today.s session/i });
     await userEvent.type(within(d).getByLabelText(/meeting point/i), '   ');
     await userEvent.click(within(d).getByRole('button', { name: /save/i }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect((await services.profiles.getDaySession(userId, 'mammoth', today()))!.meetingPoint).toBeUndefined();
+    await userEvent.click(screen.getByRole('button', { name: /meeting point & more/i }));
+    d = await screen.findByRole('dialog', { name: /today.s session/i });
+    await userEvent.type(within(d).getByLabelText(/meeting point/i), 'Main Lodge at noon');
+    await userEvent.click(within(d).getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByText(/meeting at main lodge at noon/i)).toBeInTheDocument();
   });
 
-  it('"Not now" closes without saving, and the session can be opened again', async () => {
-    const { services, userId } = await open('/m/mammoth');
-    await screen.findByRole('dialog', { name: /today.s session/i });
-    await userEvent.click(screen.getByRole('button', { name: /not now/i }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await services.profiles.getDaySession(userId, 'mammoth', today())).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /set today.s session|edit today.s session/i }));
-    expect(await screen.findByRole('dialog', { name: /today.s session/i })).toBeInTheDocument();
-  });
-
-  it('Escape works like "Not now"', async () => {
+  it('links each run to the map, highlighted or as a destination', async () => {
+    stubBackend();
     await open('/m/mammoth');
-    await screen.findByRole('dialog', { name: /today.s session/i });
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('does not pop up again when today\'s session already exists', async () => {
-    const services = makeServices();
-    const { userId } = await seedUser(services, { profile: ONBOARDED });
-    await services.profiles.saveDaySession({ userId, mountainId: 'mammoth', date: today(), challengeToday: 2, energy: 'tired', wantToday: [] });
-    renderWithProviders(<AppRoutes />, { route: '/m/mammoth', services });
-    expect(await screen.findByRole('heading', { name: /mammoth mountain/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText(/tired/i)).toBeInTheDocument();
-  });
-
-  it('editing today\'s session starts from the saved values', async () => {
-    const services = makeServices();
-    const { userId } = await seedUser(services, { profile: ONBOARDED });
-    await services.profiles.saveDaySession({ userId, mountainId: 'mammoth', date: today(), challengeToday: 2, energy: 'tired', wantToday: [] });
-    renderWithProviders(<AppRoutes />, { route: '/m/mammoth', services });
-    await userEvent.click(await screen.findByRole('button', { name: /edit today.s session/i }));
-    const d = await screen.findByRole('dialog', { name: /today.s session/i });
-    expect(within(d).getByRole('slider', { name: /today.s challenge/i })).toHaveValue('2');
-    expect(within(d).getByRole('radio', { name: /tired/i })).toHaveAttribute('aria-checked', 'true');
-  });
-});
-
-describe('mountain page', () => {
-  it('summarizes what recommendations will use (allowed ratings from comfort)', async () => {
-    await open('/m/mammoth', {
-      terrainComfort: { green: 'comfortable', blue: 'cautious', black: 'avoid', doubleBlack: 'avoid' },
-    });
-    await userEvent.click(await screen.findByRole('button', { name: /not now/i }));
-    const recs = screen.getByRole('region', { name: /recommended runs/i });
-    expect(within(recs).getByText(/green, blue/i)).toBeInTheDocument();
-    expect(within(recs).queryByText(/double black/i)).not.toBeInTheDocument();
-  });
-
-  it('links to the map for planning a route', async () => {
-    await open('/m/mammoth');
-    await userEvent.click(await screen.findByRole('button', { name: /not now/i }));
+    const card = (await screen.findByRole('heading', { name: 'Broadway' })).closest('li')!;
+    expect(within(card).getByRole('link', { name: /show on map/i })).toHaveAttribute('href', '/m/mammoth/map?run=run-broadway');
+    expect(within(card).getByRole('link', { name: /route me there/i })).toHaveAttribute('href', '/m/mammoth/map?to=run-broadway&toEnd=top');
     await userEvent.click(screen.getByRole('link', { name: /plan a route/i }));
     await waitForPath('/m/mammoth/map');
-    expect(await screen.findByRole('heading', { name: /map & route/i })).toBeInTheDocument();
+  });
+
+  it('explains when the trail server is not running', async () => {
+    await open('/m/mammoth');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/can.t reach the trail server/i);
   });
 
   it('handles an unknown mountain id', async () => {
@@ -184,7 +181,7 @@ describe('mountain page', () => {
     await waitForPath('/');
   });
 
-  it('shows "coming soon" for a mountain without trail data and no session prompt', async () => {
+  it('shows "coming soon" for a mountain without trail data', async () => {
     await open('/m/vail');
     expect(await screen.findByText(/trail data .*coming soon/i)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -206,8 +203,8 @@ describe('Profile', () => {
 
   it('edits a section in a dialog and saves it', async () => {
     const { stored } = await open('/profile');
-    await userEvent.click(await screen.findByRole('button', { name: /edit terrain/i }));
-    const d = await screen.findByRole('dialog', { name: /terrain you like or avoid/i });
+    await userEvent.click(await screen.findByRole('button', { name: /edit trails and terrain/i }));
+    const d = await screen.findByRole('dialog', { name: /what.s fun for you/i });
     await userEvent.click(within(d).getByRole('button', { name: /groomers/i }));
     await userEvent.click(within(d).getByRole('button', { name: /^save$/i }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

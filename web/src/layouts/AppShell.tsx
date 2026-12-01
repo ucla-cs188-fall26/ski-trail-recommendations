@@ -2,15 +2,17 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import styles from './AppShell.module.css';
 
-/** Signed-in layout: page content + bottom tab bar (Mountains · Map · Profile). */
+/** Signed-in layout: page content + bottom tab bar (Mountains · Runs · Map · Profile). */
 export function AppShell() {
   const { profile } = useAuth();
   const { pathname } = useLocation();
   const lastMountain = profile?.recentMountainIds[0] ?? profile?.homeMountainId ?? null;
+  const runsHref = lastMountain ? `/m/${lastMountain}` : '/';
   const mapHref = lastMountain ? `/m/${lastMountain}/map` : '/';
 
   const tabs = [
-    { label: 'Mountains', icon: '⛰', to: '/', active: pathname === '/' || (/^\/m\/[^/]+$/.test(pathname)) },
+    { label: 'Mountains', icon: '⛰', to: '/', active: pathname === '/' },
+    { label: 'Runs', icon: '⛷', to: runsHref, active: /^\/m\/[^/]+$/.test(pathname) },
     { label: 'Map', icon: '🗺', to: mapHref, active: /^\/m\/[^/]+\/map$/.test(pathname) },
     { label: 'Profile', icon: '👤', to: '/profile', active: pathname === '/profile' },
   ];

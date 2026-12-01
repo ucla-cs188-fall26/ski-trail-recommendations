@@ -1,0 +1,35 @@
+.todayFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.todayFoot p { margin: 0; font-size: 0.9rem; }
+.listHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.planLink { font-weight: 700; color: var(--navy-2); white-space: nowrap; }
+.filters { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.chip {
+  flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--ice); background: #fff;
+  color: var(--navy); font-weight: 600; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+}
+.chipOn { background: var(--navy); border-color: var(--navy); color: #fff; }
+.list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.card { border: 2px solid var(--glacier); border-radius: var(--radius); padding: 12px 14px; }
+.cardHead { display: flex; align-items: center; gap: 10px; }
+.titleBlock { flex: 1; min-width: 0; }
+.runName { margin: 0; font-size: 1.05rem; }
+.where { margin: 0; color: var(--slate); font-size: 0.85rem; }
+.badge {
+  flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
+  font-size: 0.85rem; font-weight: 800;
+}
+.green { background: var(--piste-green); }
+.blue { background: var(--piste-blue); }
+.black { background: var(--piste-black); }
+.fit { flex: none; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--glacier); color: var(--navy-2); }
+.great { background: #e3f4ea; color: #0e5a2c; }
+.good { background: #e8f0fb; color: #1d4f91; }
+.metrics { margin: 8px 0 4px; font-size: 0.85rem; color: var(--slate); }
+.reasons { margin: 0 0 10px; padding-left: 18px; font-size: 0.9rem; }
+.cardActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.action {
+  min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 99px;
+  border: 2px solid var(--navy-2); color: var(--navy); font-weight: 600; text-decoration: none; font-size: 0.9rem;
+}
+.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.error { color: var(--danger); font-weight: 600; }

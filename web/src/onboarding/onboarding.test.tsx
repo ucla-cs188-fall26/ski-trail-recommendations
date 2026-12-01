@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppRoutes } from '../App';
-import { renderWithProviders, makeServices, seedUser, type Services } from '../test/utils';
-import { computeAbilityScore } from '../models/profile';
+import { renderWithProviders, makeServices, seedUser, ONBOARDED, type Services } from '../test/utils';
+import { DEMO_PROFILE, computeAbilityScore } from '../models/profile';
 import type { ProfilePatch } from '../services/profile/types';
 
 const dialog = (name: RegExp | string) => screen.findByRole('dialog', { name });
@@ -33,15 +33,17 @@ async function doStep2(level: RegExp = /most blues/i, clarifier?: RegExp) {
   await next();
 }
 
+const FIT = /what.s fun for you/i;
+
 const AFTER_STEP_2: ProfilePatch = {
   displayName: 'Alex', sport: 'ski', abilityLevel: 3, abilityScore: 5, onboardingStep: 2,
 };
 
 describe('onboarding: step 1 (About you)', () => {
-  it('opens as a modal card showing step 1 of 8', async () => {
+  it('opens as a modal card showing step 1 of 3', async () => {
     await start();
     await dialog('About you');
-    expect(screen.getByRole('progressbar')).toHaveAccessibleName(/step 1 of 8/i);
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName(/step 1 of 3/i);
   });
 
   it('is required: no Skip, and Next validates name and sport', async () => {
@@ -123,7 +125,7 @@ describe('onboarding: step 2 (ability + clarifier)', () => {
     const { stored } = await start();
     await doStep1();
     await doStep2(/most blues/i, /carve/i);
-    await dialog(/comfort by trail rating/i);
+    await dialog(FIT);
     const p = await stored();
     expect(p!.abilityLevel).toBe(3);
     expect(p!.abilityClarifier).toBe('carve');
@@ -146,187 +148,92 @@ describe('onboarding: step 2 (ability + clarifier)', () => {
     const { stored } = await start();
     await doStep1();
     await doStep2(/confident on blacks/i);
-    await dialog(/comfort by trail rating/i);
+    await dialog(FIT);
     expect((await stored())!.abilityClarifier).toBeNull();
   });
 });
 
-describe('onboarding: step 3 (comfort by rating)', () => {
-  it('is prefilled from the ability answer', async () => {
+describe('onboarding: step 3 (can ski vs enjoy)', () => {
+  it('prefills "can ski" from the ability answer', async () => {
     await start();
     await doStep1();
     await doStep2(/first day/i);
-    await dialog(/comfort by trail rating/i);
-    expect(radioIn(/^blue/i, /^avoid$/i)).toHaveAttribute('aria-checked', 'true');
-    expect(radioIn(/double black/i, /^avoid$/i)).toHaveAttribute('aria-checked', 'true');
-    expect(radioIn(/^green/i, /^avoid$/i)).toHaveAttribute('aria-checked', 'false');
+    await dialog(FIT);
+    expect(radioIn(/blue: can ski it/i, /^no$/i)).toHaveAttribute('aria-checked', 'true');
+    expect(radioIn(/green: can ski it/i, /carefully/i)).toHaveAttribute('aria-checked', 'true');
   });
 
   it('re-derives when the user goes back and changes their ability', async () => {
     await start();
     await doStep1();
     await doStep2(/first day/i);
-    await dialog(/comfort by trail rating/i);
+    await dialog(FIT);
     await click(/^back$/i);
-    await dialog(/how do you ski/i);
-    await userEvent.click(screen.getByRole('radio', { name: /steeps, chutes/i }));
-    await next();
-    await dialog(/comfort by trail rating/i);
-    expect(radioIn(/double black/i, /comfortable/i)).toHaveAttribute('aria-checked', 'true');
+    await doStep2(/confident on blacks/i);
+    await dialog(FIT);
+    expect(radioIn(/blue: can ski it/i, /^yes$/i)).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('saves user adjustments', async () => {
+  it('keeps enjoyment separate from ability, so easy-but-boring greens stay allowed', async () => {
     const { stored } = await start(AFTER_STEP_2);
-    await dialog(/comfort by trail rating/i);
-    await userEvent.click(radioIn(/^black/i, /^love$/i));
-    await next();
-    await dialog(/terrain you like or avoid/i);
-    expect((await stored())!.terrainComfort.black).toBe('love');
+    await dialog(FIT);
+    await userEvent.click(radioIn(/green: enjoy it/i, /meh/i));
+    await userEvent.click(radioIn(/blue: enjoy it/i, /love/i));
+    await click(/hit the slopes/i);
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
+    const p = await stored();
+    expect(p!.terrainEnjoy).toMatchObject({ green: 'meh', blue: 'love' });
+    expect(p!.terrainComfort.green).not.toBe('avoid');
   });
 
-  it('warns but allows avoiding every rating', async () => {
+  it('hides "enjoy it" for ratings the skier can\'t ski, and warns when everything is avoided', async () => {
     await start(AFTER_STEP_2);
-    await dialog(/comfort by trail rating/i);
-    for (const r of [/^green/i, /^blue/i, /^black/i, /double black/i]) await userEvent.click(radioIn(r, /^avoid$/i));
-    expect(screen.getByText(/we won.t be able to suggest any runs/i)).toBeInTheDocument();
+    await dialog(FIT);
+    await userEvent.click(radioIn(/^black: can ski it/i, /^no$/i));
+    expect(screen.queryByRole('radiogroup', { name: /^black: enjoy it/i })).not.toBeInTheDocument();
+    for (const r of [/^green: can ski it/i, /^blue: can ski it/i, /^black: can ski it/i, /double black: can ski it/i]) {
+      await userEvent.click(radioIn(r, /^no$/i));
+    }
+    expect(screen.getByRole('status')).toHaveTextContent(/won.t be able to suggest any runs/i);
   });
 
-  it('is skippable and Escape skips it too', async () => {
-    await start(AFTER_STEP_2);
-    await dialog(/comfort by trail rating/i);
-    expect(screen.getByRole('button', { name: /skip/i })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    await dialog(/terrain you like or avoid/i);
-  });
-});
-
-describe('onboarding: step 4 (terrain chips)', () => {
-  it('cycles chips and saves likes and avoids', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 3 });
-    await dialog(/terrain you like or avoid/i);
+  it('saves terrain likes and avoids and fall concern', async () => {
+    const { stored } = await start(AFTER_STEP_2);
+    await dialog(FIT);
     expect(screen.queryByRole('button', { name: /powder/i })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /trees/i }));
     await userEvent.click(screen.getByRole('button', { name: /moguls/i }));
     await userEvent.click(screen.getByRole('button', { name: /moguls/i }));
-    await next();
-    await dialog(/conditions/i);
-    const p = await stored();
-    expect(p!.terrainLikes).toEqual(['trees']);
-    expect(p!.terrainAvoids).toEqual(['moguls']);
+    await userEvent.click(radioIn(/falls worry you/i, /a lot/i));
+    await click(/hit the slopes/i);
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
+    expect(await stored()).toMatchObject({ terrainLikes: ['trees'], terrainAvoids: ['moguls'], fallConcern: 'high', onboardingComplete: true });
   });
 
-  it('Skip moves on without saving changes', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 3 });
-    await dialog(/terrain you like or avoid/i);
+  it('Skip finishes onboarding without saving this step', async () => {
+    const { stored } = await start(AFTER_STEP_2);
+    await dialog(FIT);
     await userEvent.click(screen.getByRole('button', { name: /trees/i }));
     await click(/skip/i);
-    await dialog(/conditions/i);
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
     const p = await stored();
     expect(p!.terrainLikes).toEqual([]);
-    expect(p!.onboardingStep).toBe(4);
+    expect(p!.onboardingComplete).toBe(true);
   });
 });
 
-describe('onboarding: steps 5–6', () => {
-  it('saves condition tolerances', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 4 });
-    await dialog(/conditions/i);
-    await userEvent.click(radioIn(/ice/i, /^avoid$/i));
-    await userEvent.click(radioIn(/powder/i, /comfortable/i));
-    await next();
-    await dialog(/pace and risk/i);
-    expect((await stored())!.conditions).toMatchObject({ ice: 'avoid', powder: 'comfortable' });
-  });
-
-  it('saves challenge appetite and fall concern', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 5 });
-    await dialog(/pace and risk/i);
-    const slider = screen.getByRole('slider', { name: /challenge/i });
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.change(slider, { target: { value: '5' } });
-    await userEvent.click(radioIn(/falls worry you/i, /a lot/i));
-    await next();
-    await dialog(/your experience/i);
-    expect(await stored()).toMatchObject({ challengeAppetite: 5, fallConcern: 'high' });
-  });
-});
-
-describe('onboarding: step 7 (experience)', () => {
-  it('saves optional experience, familiar mountains and detail level, and suggests a home mountain', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 6 });
-    await dialog(/your experience/i);
-    await userEvent.type(screen.getByLabelText(/years skiing/i), '4');
-    await userEvent.type(screen.getByLabelText(/days per season/i), '6');
-    await userEvent.type(screen.getByLabelText(/search mountains/i), 'mamm');
-    await userEvent.click(screen.getByRole('checkbox', { name: /mammoth/i }));
-    await userEvent.click(radioIn(/how much detail/i, /show me the numbers/i));
-    await next();
-    await dialog(/crew and priorities/i);
-    expect(await stored()).toMatchObject({
-      yearsExperience: 4, daysPerSeason: 6, familiarMountainIds: ['mammoth'],
-      homeMountainId: 'mammoth', detailLevel: 'detailed',
-    });
-  });
-
-  it('filters the mountain list by search and shows an empty state', async () => {
-    await start({ ...AFTER_STEP_2, onboardingStep: 6 });
-    await dialog(/your experience/i);
-    await userEvent.type(screen.getByLabelText(/search mountains/i), 'zzzz');
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    expect(screen.getByText(/no mountains match/i)).toBeInTheDocument();
-  });
-
-  it('rejects impossible numbers', async () => {
-    await start({ ...AFTER_STEP_2, onboardingStep: 6 });
-    await dialog(/your experience/i);
-    await userEvent.type(screen.getByLabelText(/days per season/i), '400');
-    await next();
-    expect(screen.getByLabelText(/days per season/i)).toHaveAccessibleDescription(/0 and 365/i);
-    expect(screen.getByRole('dialog', { name: /your experience/i })).toBeInTheDocument();
-  });
-
-  it('uses days per season to refine ability when the clarifier was skipped', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, abilityClarifier: null, onboardingStep: 6 });
-    await dialog(/your experience/i);
-    await userEvent.type(screen.getByLabelText(/days per season/i), '40');
-    await next();
-    await dialog(/crew and priorities/i);
-    expect((await stored())!.abilityScore).toBe(computeAbilityScore({ abilityLevel: 3, daysPerSeason: 40 }));
-  });
-});
-
-describe('onboarding: step 8 and the skier card', () => {
-  it('saves crew and priorities, then shows the skier card', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 7 });
-    await dialog(/crew and priorities/i);
-    expect(screen.queryByRole('checkbox', { name: /scenery/i })).not.toBeInTheDocument();
-    await userEvent.click(radioIn(/who do you usually ski with/i, /mixed-ability/i));
-    await userEvent.click(screen.getByRole('checkbox', { name: /lift lines/i }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /variety/i }));
-    await next();
-    await dialog(/your skier card/i);
-    expect(await stored()).toMatchObject({ usualGroup: 'mixed_ability', priorities: ['avoid_lines', 'variety'] });
-  });
-
-  it('summarizes answers with edit links that jump back to a step', async () => {
-    await start({ ...AFTER_STEP_2, onboardingStep: 8 });
-    const card = await dialog(/your skier card/i);
-    expect(within(card).getByText('Alex')).toBeInTheDocument();
-    expect(within(card).getByText(/comfortable on most blues/i)).toBeInTheDocument();
-    await userEvent.click(within(card).getByRole('button', { name: /edit terrain/i }));
-    await dialog(/terrain you like or avoid/i);
-  });
-
-  it('"Hit the slopes" completes onboarding and opens Find my mountain', async () => {
-    const { stored } = await start({ ...AFTER_STEP_2, onboardingStep: 8 });
-    await dialog(/your skier card/i);
+describe('onboarding: navigation, resume and demo', () => {
+  it('takes three screens from sign-up to the app', async () => {
+    const { stored } = await start();
+    await doStep1();
+    await doStep2(/most blues/i, /skid/i);
+    await dialog(FIT);
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName(/step 3 of 3/i);
     await click(/hit the slopes/i);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
     expect((await stored())!.onboardingComplete).toBe(true);
   });
-});
 
-describe('onboarding: navigation and resume', () => {
   it('Back keeps earlier answers', async () => {
     await start();
     await doStep1('Alex');
@@ -343,21 +250,71 @@ describe('onboarding: navigation and resume', () => {
     const first = renderWithProviders(<AppRoutes />, { route: '/onboarding', services });
     await doStep1('Alex');
     await doStep2(/most blues/i, /skid/i);
-    await dialog(/comfort by trail rating/i);
+    await dialog(FIT);
     first.unmount();
 
     renderWithProviders(<AppRoutes />, { route: '/onboarding', services });
-    await dialog(/comfort by trail rating/i);
-    expect(screen.getByRole('progressbar')).toHaveAccessibleName(/step 3 of 8/i);
+    await dialog(FIT);
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName(/step 3 of 3/i);
     expect((await services.profiles.getProfile(userId))!.displayName).toBe('Alex');
   });
 
-  it('skipping every optional step still reaches the skier card', async () => {
-    await start(AFTER_STEP_2);
-    for (const title of [/comfort by trail rating/i, /terrain you like/i, /conditions/i, /pace and risk/i, /your experience/i, /crew and priorities/i]) {
-      await dialog(title);
-      await click(/skip/i);
-    }
-    await dialog(/your skier card/i);
+  it('"Try the demo" signs in as Alex with a finished profile, every time', async () => {
+    const services = makeServices();
+    const first = renderWithProviders(<AppRoutes />, { route: '/welcome', services });
+    await userEvent.click(await screen.findByRole('button', { name: /try the demo/i }));
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
+    const userId = (await services.auth.getSession())!.user.id;
+    expect(await services.profiles.getProfile(userId)).toMatchObject({ ...DEMO_PROFILE });
+    // Changes made during a demo are reset the next time.
+    await services.profiles.updateProfile(userId, { displayName: 'Changed' });
+    await services.auth.signOut();
+    first.unmount();
+    renderWithProviders(<AppRoutes />, { route: '/welcome', services });
+    await userEvent.click(await screen.findByRole('button', { name: /try the demo/i }));
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'));
+    expect((await services.profiles.getProfile(userId))!.displayName).toBe('Alex');
+  });
+});
+
+describe('optional profile sections (moved out of onboarding)', () => {
+  async function editSection(section: RegExp, title: RegExp) {
+    const services = makeServices();
+    const { userId } = await seedUser(services, { profile: ONBOARDED });
+    renderWithProviders(<AppRoutes />, { route: '/profile', services });
+    await userEvent.click(await screen.findByRole('button', { name: section }));
+    await dialog(title);
+    return () => services.profiles.getProfile(userId);
+  }
+
+  it('saves experience and suggests a home mountain', async () => {
+    const stored = await editSection(/edit experience/i, /your experience/i);
+    await userEvent.type(screen.getByLabelText(/days per season/i), '6');
+    await userEvent.type(screen.getByLabelText(/search mountains/i), 'mamm');
+    await userEvent.click(screen.getByRole('checkbox', { name: /mammoth/i }));
+    await click(/^save$/i);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await stored()).toMatchObject({ daysPerSeason: 6, familiarMountainIds: ['mammoth'], homeMountainId: 'mammoth' });
+  });
+
+  it('rejects impossible numbers', async () => {
+    await editSection(/edit experience/i, /your experience/i);
+    await userEvent.type(screen.getByLabelText(/days per season/i), '400');
+    await click(/^save$/i);
+    expect(screen.getByLabelText(/days per season/i)).toHaveAccessibleDescription(/0 and 365/i);
+  });
+
+  it('saves condition tolerances and the usual challenge', async () => {
+    const stored = await editSection(/edit conditions/i, /conditions/i);
+    await userEvent.click(radioIn(/ice/i, /^avoid$/i));
+    await click(/^save$/i);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect((await stored())!.conditions).toMatchObject({ ice: 'avoid' });
+    await userEvent.click(screen.getByRole('button', { name: /edit pace/i }));
+    await dialog(/pace and risk/i);
+    fireEvent.change(screen.getByRole('slider', { name: /challenge/i }), { target: { value: '5' } });
+    await click(/^save$/i);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect((await stored())!.challengeAppetite).toBe(5);
   });
 });

@@ -1,12 +1,11 @@
 import type { ComponentType } from 'react';
 import { DISPLAY_NAME_MAX, computeAbilityScore, type SkierProfile } from '../models/profile';
 import type { ProfilePatch } from '../services/profile/types';
-import { ERRORS, STEP_IDS, type StepId } from './questions';
+import { ERRORS, ONBOARDING_STEP_IDS, STEP_IDS, type StepId } from './questions';
 import type { StepErrors, StepProps } from './steps/types';
 import { AboutStep } from './steps/AboutStep';
 import { AbilityStep } from './steps/AbilityStep';
-import { ComfortStep } from './steps/ComfortStep';
-import { TerrainStep } from './steps/TerrainStep';
+import { FitStep } from './steps/FitStep';
 import { ConditionsStep } from './steps/ConditionsStep';
 import { PaceStep } from './steps/PaceStep';
 import { ExperienceStep } from './steps/ExperienceStep';
@@ -53,19 +52,24 @@ const DEFS: Record<StepId, Omit<StepDef, 'id'>> = {
       terrainComfort: d.terrainComfort,
     }),
   },
-  comfort: { required: false, Component: ComfortStep, validate: none, toPatch: (d) => ({ terrainComfort: d.terrainComfort }) },
-  terrain: {
+  fit: {
     required: false,
-    Component: TerrainStep,
+    Component: FitStep,
     validate: none,
-    toPatch: (d) => ({ terrainLikes: d.terrainLikes, terrainAvoids: d.terrainAvoids }),
+    toPatch: (d) => ({
+      terrainComfort: d.terrainComfort,
+      terrainEnjoy: d.terrainEnjoy,
+      terrainLikes: d.terrainLikes,
+      terrainAvoids: d.terrainAvoids,
+      fallConcern: d.fallConcern,
+    }),
   },
   conditions: { required: false, Component: ConditionsStep, validate: none, toPatch: (d) => ({ conditions: d.conditions }) },
   pace: {
     required: false,
     Component: PaceStep,
     validate: none,
-    toPatch: (d) => ({ challengeAppetite: d.challengeAppetite, fallConcern: d.fallConcern }),
+    toPatch: (d) => ({ challengeAppetite: d.challengeAppetite }),
   },
   experience: {
     required: false,
@@ -96,5 +100,8 @@ const DEFS: Record<StepId, Omit<StepDef, 'id'>> = {
   },
 };
 
+/** Every profile section (Profile page edits any of them). */
 export const STEPS: StepDef[] = STEP_IDS.map((id) => ({ id, ...DEFS[id] }));
-export const STEP_COUNT = STEPS.length;
+/** The short onboarding: only what routing and recommendations use. */
+export const ONBOARDING_STEPS: StepDef[] = ONBOARDING_STEP_IDS.map((id) => ({ id, ...DEFS[id] }));
+export const STEP_COUNT = ONBOARDING_STEPS.length;

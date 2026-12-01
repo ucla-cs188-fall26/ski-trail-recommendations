@@ -1,0 +1,11 @@
+{
+  "_note": "Mountain areas for the Recommended Runs filter. Lifts were grouped by where their bottom stations sit (data/processed/mammoth_lifts.geojson). Each run is assigned to the area of the lift that serves it. TEAM: please check these names against the Mammoth trail map.",
+  "areas": [
+    {"id": "main", "name": "Main Lodge", "lifts": ["Broadway Express", "Discovery Express", "Unbound Express", "Panorama Gondola Lower"]},
+    {"id": "summit", "name": "Summit & upper mountain", "lifts": ["Panorama Gondola Upper", "Chair 23", "Face Lift Express", "High Five Express"]},
+    {"id": "mid", "name": "Mid-mountain (Mill & Roller Coaster)", "lifts": ["Stump Alley Express", "Gold Rush Express", "Chair 21", "Roller Coaster Express", "Chair 20"]},
+    {"id": "west", "name": "Outpost & west side", "lifts": ["Chair 12", "Chair 13", "Chair 14"]},
+    {"id": "canyon", "name": "Canyon Lodge", "lifts": ["Canyon Express", "Schoolyard Express", "Chair 7", "Chair 8", "Chair 22", "Festival Poma", "Village Gondola"]},
+    {"id": "eagle", "name": "Eagle Lodge & Cloud Nine", "lifts": ["Eagle Express", "Cloud Nine Express", "Chair 25"]}
+  ]
+}
