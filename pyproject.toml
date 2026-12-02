@@ -12,6 +12,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "httpx"]
+# Only for scripts/enrich_runs.py (offline run tags); the app itself never calls the model.
+enrich = ["anthropic>=1.0"]
 
 [tool.setuptools]
 packages = ["routing", "backend"]

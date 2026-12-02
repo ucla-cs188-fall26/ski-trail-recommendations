@@ -47,7 +47,7 @@ export function SignUp() {
     <AuthLayout>
       <Brand />
       <h1>Create your account</h1>
-      <p className={styles.lead}>Takes a minute, then a few quick questions about how you ski.</p>
+      <p className={styles.lead}>Then three quick questions about how you ski.</p>
       {errors.form && (
         <div role="alert" className={styles.alert}>
           {errors.form} <Link to="/login" state={location.state}>Sign in instead</Link>

@@ -1,0 +1,220 @@
+{
+  "_note": "Routes that must exist. Found one that fails in the app? Add it here (status 'todo' until fixed), then fix the data: run `python -m routing gaps` and see routing/README.md. tests/test_expected_routes.py checks every entry not marked todo.",
+  "routes": [
+    {
+      "from": {
+        "name": "Top of the World",
+        "end": "top"
+      },
+      "to": {
+        "name": "High Five Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue",
+        "black"
+      ],
+      "reported_by": "Jason, Dec 1: said no route"
+    },
+    {
+      "from": {
+        "name": "World Cup",
+        "end": "top"
+      },
+      "to": {
+        "name": "St. Anton",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Part B example"
+    },
+    {
+      "from": {
+        "name": "Broadway Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Canyon Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Demo route"
+    },
+    {
+      "from": {
+        "name": "Broadway Express",
+        "end": "bottom"
+      },
+      "to": {
+        "name": "Eagle Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Main Lodge to Eagle Lodge"
+    },
+    {
+      "from": {
+        "name": "Canyon Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Broadway Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Canyon back to Main Lodge"
+    },
+    {
+      "from": {
+        "name": "Schoolyard Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Canyon Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Was a known gap (Round About to Roller Coaster); fixed by graded links"
+    },
+    {
+      "from": {
+        "name": "Top of the World",
+        "end": "top"
+      },
+      "to": {
+        "name": "Upper Dry Creek",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue",
+        "black"
+      ],
+      "reported_by": "Jason, Dec 1: showed no route"
+    },
+    {
+      "from": {
+        "name": "Top of the World",
+        "end": "top"
+      },
+      "to": {
+        "name": "Dry Creek",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue",
+        "black"
+      ],
+      "reported_by": "Jason, Dec 1: showed no route"
+    },
+    {
+      "from": {
+        "name": "Top of the World",
+        "end": "top"
+      },
+      "to": {
+        "name": "Lower Dry Creek",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue",
+        "black"
+      ],
+      "reported_by": "Jason, Dec 1: showed no route"
+    },
+    {
+      "from": {
+        "name": "Chair 12",
+        "end": "top"
+      },
+      "to": {
+        "name": "Broadway Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue",
+        "black"
+      ],
+      "reported_by": "Was cut off; fixed by graded links (97 m traverse to White Bark Ridge)"
+    },
+    {
+      "from": {
+        "name": "Easy Over",
+        "end": "top"
+      },
+      "to": {
+        "name": "Broadway Express",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: Easy Over was a dead end"
+    },
+    {
+      "from": {
+        "name": "Stump Alley Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Panorama Gondola Lower",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: nothing reached Panorama Gondola Lower"
+    },
+    {
+      "from": {
+        "name": "Canyon Express",
+        "end": "top"
+      },
+      "to": {
+        "name": "Chair 7",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Gaps report: nothing reached Chair 7"
+    },
+    {
+      "from": {
+        "name": "Chair 25",
+        "end": "top"
+      },
+      "to": {
+        "name": "Chair 8",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Final demo route (docs/part-d-and-demo.md)"
+    }
+  ]
+}

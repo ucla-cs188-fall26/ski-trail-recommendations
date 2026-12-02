@@ -1,6 +1,7 @@
 import { fail, ok, type Result } from '../result';
 import type {
-  ApiErrorCode, FeatureCollection, FeatureKind, ResortMeta, RouteRequest, RouteResponse, SearchHit,
+  ApiErrorCode, FeatureCollection, FeatureKind, RecommendRequest, RecommendResponse, ResortMeta, RouteRequest,
+  RouteResponse, SearchHit,
 } from './types';
 
 /**
@@ -47,6 +48,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T
 }
 
 const resortPath = (id: string) => `/v1/resorts/${encodeURIComponent(id)}`;
+const post = <T,>(path: string, body: unknown) => request<T>(path, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
 
 export const api = {
   listResorts: () => request<ResortMeta[]>('/v1/resorts'),
@@ -54,10 +58,6 @@ export const api = {
   getFeatures: (id: string, kind: FeatureKind) => request<FeatureCollection>(`${resortPath(id)}/features/${kind}`),
   searchFeatures: (id: string, q: string, limit = 6) =>
     request<SearchHit[]>(`${resortPath(id)}/search?limit=${limit}&q=${encodeURIComponent(q)}`),
-  planRoute: (id: string, body: RouteRequest) =>
-    request<RouteResponse>(`${resortPath(id)}/routes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
+  planRoute: (id: string, body: RouteRequest) => post<RouteResponse>(`${resortPath(id)}/routes`, body),
+  recommend: (id: string, body: RecommendRequest) => post<RecommendResponse>(`${resortPath(id)}/recommendations`, body),
 };
