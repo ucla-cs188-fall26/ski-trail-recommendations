@@ -200,6 +200,21 @@
         "blue"
       ],
       "reported_by": "Gaps report: nothing reached Chair 7"
+    },
+    {
+      "from": {
+        "name": "Chair 25",
+        "end": "top"
+      },
+      "to": {
+        "name": "Chair 8",
+        "end": "bottom"
+      },
+      "allow": [
+        "green",
+        "blue"
+      ],
+      "reported_by": "Final demo route (docs/part-d-and-demo.md)"
     }
   ]
 }
