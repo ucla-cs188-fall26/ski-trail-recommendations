@@ -70,6 +70,7 @@ the sources say about it: grooming, moguls, trees, open bowl, chute, terrain par
 sentence of character a visiting intermediate would find useful.
 
 Rules:
+- Search for every run before answering: at least one search per run, e.g. "<run name> Mammoth Mountain". Try a second query (trail guide, forum, review) when the first finds nothing. Never mark a run found=false without having searched for it.
 - Only report what sources support. If nothing describes the run, set found=false, confidence=low, use \
 "unknown" for frequencies and false for the booleans, and write a character sentence based only on the map \
 facts you were given (say it is from the trail map).
@@ -115,7 +116,7 @@ def run_facts():
     return facts
 
 
-def ask(client, batch, model):
+def ask(client, batch, model, effort):
     """One request for a batch of runs; returns the parsed list and the usage."""
     messages = [{"role": "user", "content": "Research these Mammoth Mountain runs:\n"
                  + json.dumps(batch, indent=1)}]
@@ -126,8 +127,8 @@ def ask(client, batch, model):
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             system=SYSTEM,
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
-            tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": 8}],
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": SCHEMA}},
+            tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": 3 * len(batch)}],
             messages=messages,
         )
         if response.stop_reason == "pause_turn":
@@ -151,15 +152,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit", type=int, help="Enrich at most this many runs this time")
     parser.add_argument("--names", nargs="+", help="Only these run names (re-does them)")
-    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--dry-run", action="store_true", help="Print the batches; no API calls")
     parser.add_argument("--model", default=MODEL, choices=sorted(PRICES))
+    parser.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
+    parser.add_argument("--redo-not-found", action="store_true", help="Re-run runs saved with found=false")
     args = parser.parse_args()
 
     facts = run_facts()
     existing = json.loads(OUT.read_text()) if OUT.exists() else {"runs": {}}
     if args.names:
         todo = [facts[n] for n in args.names if n in facts]
+    elif args.redo_not_found:
+        todo = [facts[n] for n, r in sorted(existing["runs"].items()) if not r.get("found") and n in facts]
     else:
         todo = [f for n, f in sorted(facts.items()) if n not in existing["runs"]]
     if args.limit:
@@ -181,7 +186,7 @@ def main():
         names = {f["name"] for f in batch}
         started = time.time()
         try:
-            runs, usage = ask(client, batch, args.model)
+            runs, usage = ask(client, batch, args.model, args.effort)
         except (RuntimeError, anthropic.APIStatusError, anthropic.APIConnectionError) as error:
             print(f"  batch {number}: failed ({error}); skipping, rerun to retry")
             continue

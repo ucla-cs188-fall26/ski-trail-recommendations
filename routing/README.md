@@ -149,6 +149,35 @@ contribute to route distance/cost. Coordinates alone cannot prove that a user
 can physically walk/ski from their raw position to the snapped location. Use a
 tight radius or require user confirmation when integrating with the map.
 
+## Bridging gaps in the map data (opt-in per resort)
+
+The defaults above are strict, and the tests rely on them. On Mammoth's data,
+strict mode routes **1 of 756** lift-to-lift trips: runs stop a few metres short of
+the run or lift they feed, run ends sit across unmapped base-area flats, unrated
+cat-tracks are excluded, and noise in the elevation data cuts runs in two. A
+resort's manifest turns on these `BuildConfig` options (Mammoth's values shown):
+
+| Option | Mammoth | What it does |
+|---|---|---|
+| `uphill_noise_m` | 5 | Keep rises up to this inside a run |
+| `end_climb_m` | 15 | Keep rises up to this within 150 m of a run's top or bottom (lines drawn onto a ridge or the next run) |
+| `stitch_trail_m` | 120 | Link run ends to the nearest point of each nearby run |
+| `stitch_lift_m` | 120 | Link lift stations to nearby runs, and runs to stations |
+| `stitch_climb_m` | 6 | A link may climb at most this much (skating) |
+| `stitch_base_m` | 250 | Base areas: run ends above a lift link down to it; last resorts so no run dead-ends and every lift has a way in |
+| `stitch_cost_factor`, `stitch_penalty_m` | 3, 25 | Links cost 3 × their length + 25 m, so real runs win |
+| `infer_unrated` | true | Rate unrated runs green/blue/black from their steepest section |
+
+Each link is directed (bottoms flow out, tops are fed, lifts load at the bottom),
+depends on both features, and is **graded like a run by its own steepness**. The
+router drops links steeper than the skier allows. Wrong links can be blocked by
+feature pair in the manifest's `blocked_stitches`. With these settings Mammoth
+routes 729 of 756 trips on green + blue runs and all 756 with every rating; links
+make up a median of about 8% of a route's distance.
+
+Open-face crossings (leaving one run mid-face for a parallel one) are not modelled.
+They need tree-cover data to tell open bowls from forest.
+
 ## Connectivity review and current limitations
 
 The source data is not a complete navigable network:

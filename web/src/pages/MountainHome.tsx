@@ -20,7 +20,7 @@ const TAG_LABELS: Record<string, string> = {
 };
 
 export function fitLabel(score: number): string {
-  return score >= 90 ? 'Great fit' : score >= 65 ? 'Good fit' : 'Okay fit';
+  return score >= 97 ? 'Great fit' : score >= 75 ? 'Good fit' : 'Okay fit';
 }
 
 function RunCard({ run, mountainId, areaName }: { run: RecommendedRun; mountainId: string; areaName: string }) {
@@ -34,7 +34,7 @@ function RunCard({ run, mountainId, areaName }: { run: RecommendedRun; mountainI
           <h3 className={own.runName}>{run.name}</h3>
           <p className={own.where}>{areaName} · via {run.served_by}</p>
         </div>
-        <span className={`${own.fit} ${run.score >= 90 ? own.great : run.score >= 65 ? own.good : ''}`}>{fitLabel(run.score)}</span>
+        <span className={`${own.fit} ${run.score >= 97 ? own.great : run.score >= 75 ? own.good : ''}`}>{fitLabel(run.score)}</span>
       </div>
       <p className={own.metrics}>
         {(m.length_m / 1000).toFixed(1)} km · {Math.round(m.vertical_m)} m down · steepest {Math.round(m.max_grade)}%
