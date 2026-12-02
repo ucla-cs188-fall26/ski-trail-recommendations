@@ -13,6 +13,11 @@ import styles from '../layouts/Page.module.css';
 import own from './MountainHome.module.css';
 
 const TERRAIN_FILTERS: TerrainFilter[] = ['groomers', 'trees', 'moguls', 'steeps', 'park'];
+/** Tags worth showing on a card (from the trail map, steepness and offline run notes). */
+const TAG_LABELS: Record<string, string> = {
+  groomers: 'Groomed', moguls: 'Moguls', trees: 'Trees', steeps: 'Steep', park: 'Terrain park',
+  bowl: 'Open bowl', chute: 'Chute', cat_track: 'Cat track', crowded: 'Often busy',
+};
 
 export function fitLabel(score: number): string {
   return score >= 90 ? 'Great fit' : score >= 65 ? 'Good fit' : 'Okay fit';
@@ -35,6 +40,12 @@ function RunCard({ run, mountainId, areaName }: { run: RecommendedRun; mountainI
         {(m.length_m / 1000).toFixed(1)} km · {Math.round(m.vertical_m)} m down · steepest {Math.round(m.max_grade)}%
         {run.inferred && ' · rating estimated'}
       </p>
+      {run.description && <p className={own.description}>{run.description}</p>}
+      {run.tags.some((t) => TAG_LABELS[t]) && (
+        <ul className={own.tags} aria-label="Terrain">
+          {run.tags.filter((t) => TAG_LABELS[t]).map((t) => <li key={t}>{TAG_LABELS[t]}</li>)}
+        </ul>
+      )}
       <ul className={own.reasons}>
         {run.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}
       </ul>

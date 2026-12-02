@@ -102,6 +102,9 @@ describe('Recommended runs (mountain page)', () => {
     expect(within(runs).getByText(/great fit/i)).toBeInTheDocument();
     expect(within(runs).getByText(/you love blues/i)).toBeInTheDocument();
     expect(within(runs).getByText(/main lodge · via broadway express/i)).toBeInTheDocument();
+    expect(within(runs).getByText('Wide, regularly groomed cruiser.')).toBeInTheDocument();
+    expect(within(within(runs).getAllByRole('list', { name: /terrain/i })[0]).getAllByRole('listitem').map((li) => li.textContent))
+      .toEqual(['Groomed', 'Open bowl']);
     expect(screen.getByText(/only green, blue runs/i)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

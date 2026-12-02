@@ -39,5 +39,6 @@
     "stitch_penalty_m": 25
   },
   "blocked_stitches": [],
-  "areas": "mammoth.areas.json"
+  "areas": "mammoth.areas.json",
+  "enrichment": "../enriched/mammoth_runs.json"
 }

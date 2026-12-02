@@ -97,6 +97,15 @@ def assess(feature, prefs):
     for tag in tags & set(prefs.avoids):
         multiplier *= 2.0
         bad.append(f"{tag.capitalize()}, which you avoid")
+    if "chute" in tags and prefs.fall_concern != "low":
+        multiplier *= 1.3 if prefs.fall_concern == "medium" else 1.8
+        bad.append("Narrow chute")
+    if "cat_track" in tags and FLATS_WEIGHT.get(prefs.flats_bother, 0):
+        multiplier *= 1 + 0.2 * FLATS_WEIGHT[prefs.flats_bother]
+        bad.append("Flat cat track")
+    if "crowded" in tags and prefs.energy == "tired":
+        multiplier *= 1.1
+        bad.append("Often busy")
     if "park" in tags and "park" not in prefs.likes and "park" not in prefs.avoids:
         multiplier *= 1.6  # jumps and rails: only suggest to riders who want them
         bad.append("Terrain park")

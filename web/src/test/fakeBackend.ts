@@ -43,7 +43,7 @@ export const RECS = {
   areas: AREAS,
   runs: [
     { id: 'run-broadway', name: 'Broadway', difficulty: 'intermediate', difficulty_group: 'blue', inferred: false,
-      area: 'main', served_by: 'Broadway Express', tags: ['groomers'], description: null,
+      area: 'main', served_by: 'Broadway Express', tags: ['groomers', 'bowl'], description: 'Wide, regularly groomed cruiser.',
       metrics: { length_m: 1450, vertical_m: 290, avg_grade: 20, max_grade: 27 }, score: 100,
       reasons: ['You love blues', "Fits today's challenge (max 27% grade)"] },
     { id: 'run-holiday', name: 'Holiday', difficulty: 'easy', difficulty_group: 'green', inferred: false,
