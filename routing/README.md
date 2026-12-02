@@ -219,9 +219,10 @@ An endpoint may connect to a proposed split point partway along a trail.
 Re-review IDs/evidence after a dataset update. Longer gaps require real mapped
 access geometry, rather than increasing the threshold arbitrarily.
 
-No Mammoth gap has been declared navigable without evidence in this implementation.
-Consequently, many resort-wide routes correctly return `unreachable` with the
-current inputs. Resolve these gaps before relying on complete resort routing.
+With the strict defaults, no gap is treated as navigable without a reviewed
+connector, so many resort-wide routes return `unreachable`. The backend uses the
+graded links described in *Bridging gaps in the map data* above instead; the
+reviewed-connector mechanism remains for gaps the automatic links can't cover.
 
 ## Modules
 

@@ -1,8 +1,13 @@
-# Trailwise web app (sign-in + onboarding)
+# Trailwise web app
 
-A Vite + React + TypeScript single-page app. It covers sign up, sign in, password reset, an
-8-step skier onboarding, a profile page, "Find my mountain", and a per-day "Today's session"
-prompt. Recommendations and the map/route planner are placeholders for now.
+A Vite + React + TypeScript single-page app. It covers:
+- sign up, sign in and password reset, plus **Try the demo as Alex** (skips sign-up);
+- a three-question onboarding: about you, ability, and what's fun (can ski / enjoy, terrain, fall worry);
+- **Find my mountain**, then **Recommended runs** with area and terrain filters and one-tap "today" chips;
+- the **Map** tab: a full-screen 3D map with A/B pins, a Top/Bottom toggle, routes coloured by difficulty, and step-by-step directions;
+- a profile page, where the optional sections (conditions, experience, crew) live.
+
+Recommendations and routes come from the FastAPI backend (see the root README); run both servers.
 
 Auth and profile data use a **localStorage mock** behind service interfaces, so a real backend
 (Supabase) can be swapped in later without changing any UI code.
