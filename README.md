@@ -217,10 +217,10 @@ The Folium map is not served by the backend; use the static server for it.
 
 ### Getting directions on the map
 
-In the **Directions** panel (top right), type a lift or trail name in **From** and
-**To**, pick a result, and press **Get route**. You can also click a trail or
-lift on the map and choose *Directions from here* or *Directions to here*.
-The route is drawn in orange with its skiing and lift distances.
+The web app (http://localhost:5173, see [Run the full app](#run-the-full-app)) is
+the current version. The original viewer the backend serves at
+http://localhost:8000/ still works but is no longer updated: type names in its
+**Directions** panel, press **Get route**, and the route is drawn in orange.
 
 - In the web app, every pick shows a pin and says which end it means ("Top of
   Broadway"), with a Top / Bottom toggle. You can also tap the map or drag pins.
@@ -309,9 +309,11 @@ It reads the existing processed GeoJSON without changing the data or map viewers
 .venv/bin/python -m routing audit --output outputs/mammoth_routing_audit.json
 ```
 
-The conservative graph reports missing station/trail connections and locally
-uphill trail segments. Many routes remain unreachable until those data gaps
-are reviewed; see the routing documentation before integrating with the map.
+With the strict defaults, the audit reports the missing station and trail connections
+and the locally uphill segments in the source data. The backend turns on the
+gap-bridging settings in `data/resorts/mammoth.json`; see *Bridging gaps in the map
+data* in [routing/README.md](routing/README.md), and run `scripts/gaps.py` for the
+remaining cut-off lifts and dead ends.
 
 ## Run notes (offline enrichment)
 
@@ -334,4 +336,7 @@ echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env          # repo root; gitignored
 .venv/bin/python scripts/enrich_runs.py              # the rest; skips runs already done
 ```
 
-The whole mountain (159 runs, 20 requests) costs about $5 with Sonnet 5.5.
+A full run over all 159 runs (batches of 4, at least one search per run, Sonnet 5.5
+at high effort) costs about $10. The saved file was produced that way, with 8 runs
+from Opus 5.5. Re-run single runs with `--names`, or only the runs without sources
+with `--redo-not-found`.
