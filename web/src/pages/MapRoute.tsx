@@ -12,6 +12,7 @@ import {
   type SearchHit,
 } from '../services/api';
 import { NotFoundMountain } from './NotFoundMountain';
+import { SignStrip, StepCard, VariantSwitcher, parseDirectionsVariant } from '../prototypes/DirectionsVariants';
 import styles from '../layouts/Page.module.css';
 import own from './MapRoute.module.css';
 
@@ -151,6 +152,9 @@ export function MapRoute() {
   const [error, setError] = useState<string | null>(null);
   const [focusStep, setFocusStep] = useState<number | null>(null);
   const highlightId = params.get('run');
+  // Parallel prototypes (Part A): only active with ?directions=card|signs; the default is the shipped list.
+  const variantFlag = params.get('directions');
+  const variant = parseDirectionsVariant(variantFlag);
 
   useEffect(() => {
     if (!mountain) return;
@@ -293,6 +297,7 @@ export function MapRoute() {
           <h1>Directions</h1>
           <span className={own.mountain}>{mountain.name}</span>
         </div>
+        {variantFlag !== null && <VariantSwitcher active={variant} />}
         <TodayChips session={today.session} baseline={today.profile.challengeAppetite} onChange={(p) => void today.update(p)} />
         {field('from')}
         <div className={own.between}>
@@ -330,7 +335,14 @@ export function MapRoute() {
             {traverses > 0 && (
               <p className={own.warn}>Includes {traverses} short traverse{traverses > 1 ? 's' : ''} where the trail map has gaps (dotted on the map).</p>
             )}
-            {steps.length > 0 && (
+            {steps.length > 0 && variant === 'card' && (
+              <StepCard steps={steps} current={focusStep} onGo={setFocusStep}
+                startLabel={endLabel(ends.from)} endLabel={endLabel(ends.to)} />
+            )}
+            {steps.length > 0 && variant === 'signs' && (
+              <SignStrip steps={steps} current={focusStep} onGo={setFocusStep} />
+            )}
+            {steps.length > 0 && variant === 'list' && (
               <ol className={own.steps} aria-label="Step by step">
                 <li className={own.stepEdge}><span className={`${own.stepIcon} ${own.pinA}`}>A</span>{endLabel(ends.from)}</li>
                 {steps.map((s) => {
