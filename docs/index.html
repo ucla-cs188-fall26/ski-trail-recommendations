@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trailwise · Runs and routes that fit the skier you are today</title>
+  <meta name="description" content="Trailwise recommends ski runs and plans routes on Mammoth Mountain from a skier's ability and how they feel today. CS 188 final project, Group 1.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --snow: #f7fafc;
+      --glacier: #dcebf5;
+      --ice: #b9d6ea;
+      --navy: #0b2545;
+      --navy-2: #13315c;
+      --slate: #4a5d73;
+      --accent: #ff7a1a;
+      --accent-ink: #1a0d00;
+      --green: #178342;
+      --blue: #2169c4;
+      --black: #202725;
+      --lift: #7c3aed;
+      --radius: 16px;
+      --shadow: 0 12px 40px rgba(11, 37, 69, 0.16);
+      --font-head: 'Outfit', system-ui, -apple-system, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --wrap: 1080px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    body { margin: 0; font-family: var(--font-body); color: var(--navy); background: #fff; line-height: 1.6; font-size: 17px; }
+    img { max-width: 100%; display: block; }
+    a { color: var(--blue); }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+    h2 { font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -0.01em; }
+    h3 { font-size: 1.3rem; }
+    p { margin: 0 0 1em; }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+
+    /* Navigation */
+    .nav { position: sticky; top: 0; z-index: 10; background: rgba(11, 37, 69, 0.94); backdrop-filter: blur(8px); }
+    .nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+    .brand { font-family: var(--font-head); font-weight: 800; color: #fff; text-decoration: none; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .brand span { color: var(--accent); }
+    .nav ul { list-style: none; display: flex; gap: 4px; margin: 0 0 0 auto; padding: 0; overflow-x: auto; }
+    .nav ul a { color: #dbe7f3; text-decoration: none; font-weight: 600; font-size: 0.92rem; padding: 8px 12px; border-radius: 99px; white-space: nowrap; }
+    .nav ul a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+    /* Hero */
+    .hero { background: linear-gradient(180deg, #0b2545 0%, #13315c 45%, #3e6e9e 80%, #dcebf5 100%); color: #fff; position: relative; overflow: hidden; }
+    .hero .wrap { padding-top: 88px; padding-bottom: 150px; position: relative; z-index: 1; }
+    .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; font-size: 0.8rem; color: var(--ice); margin-bottom: 14px; }
+    .hero h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); max-width: 14ch; letter-spacing: -0.02em; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero .lede { font-size: 1.2rem; max-width: 46ch; margin-top: 22px; color: #e4eef8; }
+    .hero .meta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); font-size: 0.9rem; font-weight: 600; color: #fff; text-decoration: none; }
+    a.pill:hover { background: rgba(255, 255, 255, 0.22); }
+    .ridge { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 160px; }
+
+    /* Sections */
+    section { padding: 88px 0; }
+    section.alt { background: var(--snow); }
+    .section-head { margin-bottom: 40px; max-width: 760px; }
+    .section-head .num { font-family: var(--font-head); font-weight: 800; color: var(--accent); font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+    .section-head p { color: var(--slate); font-size: 1.1rem; margin-top: 14px; }
+
+    .statement { font-family: var(--font-head); font-size: clamp(1.35rem, 2.6vw, 1.75rem); line-height: 1.4; font-weight: 600; border-left: 6px solid var(--accent); padding: 4px 0 4px 24px; margin: 0 0 48px; max-width: 900px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .card { background: #fff; border: 1px solid var(--glacier); border-radius: var(--radius); padding: 28px; box-shadow: 0 2px 0 rgba(11, 37, 69, 0.03); }
+    section.alt .card { box-shadow: var(--shadow); border-color: transparent; }
+    .card h3 { margin-bottom: 12px; }
+    .card ul { margin: 0; padding-left: 1.2em; }
+    .card li { margin-bottom: 6px; }
+    .label { display: inline-block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); margin-bottom: 10px; }
+
+    .tension { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: stretch; margin-top: 24px; }
+    .tension .side { border-radius: var(--radius); padding: 24px; }
+    .tension .think { background: var(--navy); color: #fff; }
+    .tension .have { background: var(--glacier); }
+    .tension .vs { display: grid; place-items: center; font-family: var(--font-head); font-weight: 800; color: var(--accent); font-size: 1.4rem; }
+    .tension q { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; quotes: "\201C" "\201D"; }
+
+    .persona { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: start; }
+    .avatar { width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(160deg, var(--blue), var(--navy)); display: grid; place-items: center; color: #fff; font-family: var(--font-head); font-size: 3rem; font-weight: 800; }
+
+    /* Research */
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--glacier); }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate); background: var(--snow); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--glacier); border-radius: var(--radius); background: #fff; }
+    td ul { margin: 0; padding-left: 1.1em; }
+    td small { color: var(--slate); font-size: 0.85rem; }
+    .lvl { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 2px 10px; border-radius: 99px; white-space: nowrap; }
+    .lvl.b { background: #e3f4ea; color: var(--green); }
+    .lvl.i { background: #e2edfa; color: var(--blue); }
+    .lvl.a { background: #e6e8e8; color: var(--black); }
+
+    .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin: 40px 0; }
+    blockquote { margin: 0; background: var(--navy); color: #fff; border-radius: var(--radius); padding: 22px 24px; font-family: var(--font-head); font-size: 1.15rem; font-weight: 600; line-height: 1.35; position: relative; }
+    blockquote::before { content: "\201C"; position: absolute; top: -6px; left: 16px; font-size: 3.2rem; color: var(--accent); line-height: 1; }
+    blockquote { padding-top: 30px; }
+
+    .findings { counter-reset: f; display: grid; gap: 16px; }
+    .finding { counter-increment: f; display: grid; grid-template-columns: 48px 1fr; gap: 16px; align-items: start; }
+    .finding::before { content: counter(f); width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-head); font-weight: 800; font-size: 1.2rem; }
+    .finding h3 { font-size: 1.1rem; margin-bottom: 4px; }
+    .finding p { margin: 0; color: var(--slate); }
+
+    /* Prototypes */
+    .protos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start; }
+    .proto { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+    .proto.chosen { outline: 4px solid var(--accent); }
+    .proto header { padding: 22px 22px 14px; }
+    .proto .tag { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate); }
+    .proto.chosen .tag { color: var(--accent); }
+    .proto h3 { margin-top: 4px; }
+    .proto .shot { background: var(--snow); border-top: 1px solid var(--glacier); border-bottom: 1px solid var(--glacier); padding: 16px; display: flex; justify-content: center; }
+    .proto .shot img { border-radius: 10px; box-shadow: 0 2px 12px rgba(11, 37, 69, 0.12); max-height: 520px; width: auto; }
+    .proto .body { padding: 18px 22px 24px; font-size: 0.95rem; }
+    .proto .body p { margin-bottom: 10px; }
+    .proto .assume { font-size: 0.9rem; color: var(--slate); border-left: 3px solid var(--ice); padding-left: 12px; }
+    .wide-shot { margin: 32px 0 0; }
+    .wide-shot img { border-radius: var(--radius); box-shadow: var(--shadow); }
+    figcaption { color: var(--slate); font-size: 0.9rem; margin-top: 10px; }
+    .verdict td:first-child { font-weight: 700; white-space: nowrap; }
+    .yes { color: var(--green); font-weight: 700; }
+    .no { color: #c0262d; font-weight: 700; }
+    .mid { color: #a15c00; font-weight: 700; }
+    .callout { background: var(--navy); color: #fff; border-radius: var(--radius); padding: 32px; margin-top: 40px; }
+    .callout h3 { color: #fff; margin-bottom: 12px; }
+    .callout p, .callout li { color: #dbe7f3; }
+    .callout strong { color: #fff; }
+    .callout ul { padding-left: 1.2em; margin: 0; }
+
+    /* Goals */
+    .goal { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 32px; background: #fff; }
+    .goal .why { background: var(--navy); color: #fff; padding: 32px; }
+    .goal .why .label { color: var(--ice); }
+    .goal .why h3 { color: #fff; font-size: 1.6rem; margin-bottom: 14px; }
+    .goal .why p { color: #dbe7f3; }
+    .goal .how { padding: 32px; }
+    .goal .how ul { padding-left: 1.2em; margin: 0 0 18px; }
+    .goal .how li { margin-bottom: 8px; }
+    .short { background: #fff6ee; border: 1px solid #ffd9bb; border-radius: 12px; padding: 14px 16px; font-size: 0.93rem; }
+    .short strong { color: #a14a00; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 24px 0 0; }
+    .stat { background: #fff; border-radius: var(--radius); padding: 20px; border: 1px solid var(--glacier); }
+    .stat b { display: block; font-family: var(--font-head); font-size: 2rem; color: var(--navy); line-height: 1.1; }
+    .stat span { color: var(--slate); font-size: 0.9rem; }
+    .insight { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; margin-bottom: 56px; }
+    .graph-svg { width: 100%; height: auto; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
+
+    footer { background: var(--navy); color: #b9cde0; padding: 48px 0; font-size: 0.95rem; }
+    footer a { color: #fff; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+
+    @media (max-width: 900px) {
+      .protos { grid-template-columns: 1fr; }
+      .proto .shot img { max-height: none; }
+      .goal, .insight { grid-template-columns: 1fr; }
+      .tension { grid-template-columns: 1fr; }
+      .tension .vs { padding: 4px 0; }
+      .persona { grid-template-columns: 1fr; }
+      .nav ul { display: none; }
+      section { padding: 64px 0; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span>▲</span> Trailwise</a>
+    <ul>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#research">User research</a></li>
+      <li><a href="#prototypes">Parallel prototypes</a></li>
+      <li><a href="#goals">Design goals</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">CS 188 · Fall 2026 · Group 1</p>
+    <h1>Runs and routes that fit the skier you are <em>today</em>.</h1>
+    <p class="lede">Trailwise turns "where I am, where I want to go, and how I feel" into a route down Mammoth Mountain made only of runs you can ski and will enjoy.</p>
+    <div class="meta">
+      <span class="pill">Jason · Allen · Jonathan</span>
+      <a class="pill" href="https://github.com/ucla-cs188-fall26/ski-trail-recommendations">View the code on GitHub →</a>
+    </div>
+  </div>
+  <svg class="ridge" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 160 L0 110 L140 70 L230 96 L360 30 L470 88 L560 60 L690 112 L820 20 L930 84 L1040 54 L1160 104 L1280 46 L1440 98 L1440 160 Z" fill="#f7fafc" opacity="0.55"/>
+    <path d="M0 160 L0 128 L120 104 L250 126 L390 82 L520 120 L640 100 L760 134 L900 76 L1030 118 L1150 96 L1300 128 L1440 112 L1440 160 Z" fill="#ffffff"/>
+  </svg>
+</header>
+
+<main>
+
+<!-- ============ PROBLEM ============ -->
+<section id="problem">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">01 · Problem statement</p>
+      <h2>Skiers decide by trust. Their tools give them raw data.</h2>
+    </div>
+
+    <p class="statement">Beginner and intermediate skiers at unfamiliar mountains decide where to ski based on advice from people they trust to know their ability. The information they actually have doesn't tell them whether a run fits them, so they fall back on trial and error. That costs time and confidence, and it is riskiest for skiers who can't afford a bad fall.</p>
+
+    <h3>The tension</h3>
+    <div class="tension">
+      <div class="side think">
+        <span class="label" style="color:var(--ice)">How skiers think about their day</span>
+        <p><q>Where I am, where I want to go, and how I feel today.</q></p>
+      </div>
+      <div class="vs">vs.</div>
+      <div class="side have">
+        <span class="label">What their tools offer</span>
+        <p style="margin:0">Trail maps, difficulty symbols and snow reports: raw data they must interpret themselves, usually at the top of a lift, often at a mountain they've never skied.</p>
+      </div>
+    </div>
+
+    <div class="card persona" style="margin-top:40px">
+      <div class="avatar" aria-hidden="true">A</div>
+      <div>
+        <span class="label">Persona</span>
+        <h3>Alex, the social beginner/intermediate</h3>
+        <p>Alex is 21, a college student who skis fewer than 5 days a season, usually with friends of mixed ability, and often at a resort none of them know. Alex likes to explore but doesn't know the whole mountain.</p>
+        <div class="grid-2" style="gap:16px">
+          <div>
+            <strong>Goals</strong>
+            <ul>
+              <li>Spend the day skiing, not standing around crowded lifts or stuck on poor terrain</li>
+              <li>Find runs that suit both skill and today's mood</li>
+              <li>Keep up with more experienced friends without feeling unsafe</li>
+            </ul>
+          </div>
+          <div>
+            <strong>Pain points</strong>
+            <ul>
+              <li>No local knowledge of how runs actually ski</li>
+              <li>Hard-to-read raw data: maps, snow reports, ratings</li>
+              <li>Unpredictable conditions and unfamiliar terrain</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESEARCH ============ -->
+<section id="research" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">02 · User research</p>
+      <h2>Five skiers, thirty minutes each</h2>
+      <p>We ran semi-structured interviews with five college-age skiers from beginner to advanced, using the same seven core questions with natural follow-ups.</p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:40px">
+      <div class="card">
+        <span class="label">Method</span>
+        <h3>Semi-structured interviews</h3>
+        <p>30 minutes each, same seven core questions, follow-ups where the conversation led. We kept the protocol unchanged across sessions because it produced focused, comparable conversations. Probing on our early idea made the biggest difference.</p>
+      </div>
+      <div class="card">
+        <span class="label">What we asked about</span>
+        <ul>
+          <li>Background, and what their skill level means in terrain</li>
+          <li>A typical ski day and what frustrates them</li>
+          <li>How they choose where to ski, and how friends affect it</li>
+          <li>A run that was harder or easier than they expected</li>
+          <li>How they find out about runs and conditions</li>
+          <li>The one thing they would change about skiing</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Participant</th><th>Level</th><th>Key observations</th></tr></thead>
+        <tbody>
+          <tr><td><strong>P1 · Andrew</strong>, 21<br><small>Has skied only a few times, mostly when younger</small></td><td><span class="lvl b">Beginner</span></td>
+            <td><ul><li>Runs are rated slightly differently on every mountain</li><li>Conditions can completely change how comfortable a run feels</li><li>Could matter most for older skiers who can't afford to fall</li></ul></td></tr>
+          <tr><td><strong>P2 · Angelina</strong>, 20<br><small>Skied every winter as a kid, now getting back into it</small></td><td><span class="lvl b">Beginner</span></td>
+            <td><ul><li>Difficulty varies even within one rating</li><li>Wants the map to be the visual focus of the app</li><li>Likes crowdsourced photos and reviews, and seeing conditions</li></ul></td></tr>
+          <tr><td><strong>P3 · Aidan</strong>, 21</td><td><span class="lvl i">Intermediate</span></td>
+            <td><ul><li>Big idea: "interpreted" vs. "raw" data</li><li>Experts want raw data; beginners need it interpreted</li></ul></td></tr>
+          <tr><td><strong>P4 · Nathaniel</strong>, 21</td><td><span class="lvl i">Intermediate</span></td>
+            <td><ul><li>What people want from a day depends on conditions: after a big storm even a park skier wants powder</li><li>Preferences should be set day to day, not just at sign-up</li></ul></td></tr>
+          <tr><td><strong>P5 · Euan</strong>, 21</td><td><span class="lvl a">Advanced</span></td>
+            <td><ul><li>Would most likely use it at a new mountain</li><li>Wants lift-line times and crowdsourced information</li><li>Interested in runs not labelled on the trail map</li></ul></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quotes">
+      <blockquote>Can read or find a review online, but that person could be an Olympic skier.</blockquote>
+      <blockquote>Conditions could completely change a run. Powder makes the run trickier.</blockquote>
+      <blockquote>Something that's exhilarating [for me] may be boring for someone else.</blockquote>
+      <blockquote>Being at a new mountain and not really knowing anything… somewhat comfortable on skis but can't do everything.</blockquote>
+      <blockquote>Eliminating the trial and error.</blockquote>
+      <blockquote>So many skiers out there, someone definitely has the same ski experience as you.</blockquote>
+    </div>
+
+    <h3 style="margin-bottom:20px">What we learned</h3>
+    <div class="findings">
+      <div class="finding"><div><h3>Ratings don't mean what people expect</h3><p>Ratings vary between mountains and even within one rating, so the colour on the trail map can't tell a skier whether a run fits them.</p></div></div>
+      <div class="finding"><div><h3>Advice only counts from someone like me</h3><p>Word of mouth is the main way people learn about runs, but only when it comes from someone at their level. A review from a stranger of unknown skill isn't trusted.</p></div></div>
+      <div class="finding"><div><h3>A new mountain means trial and error</h3><p>Without local knowledge, skiers learn the mountain by guessing. They want to skip that, especially when they're trying to keep up with friends.</p></div></div>
+      <div class="finding"><div><h3>What you want changes by the day</h3><p>Conditions, energy and mood change what a good run is. A profile filled in once at sign-up can't tell a tired skier from one who wants to push.</p></div></div>
+    </div>
+
+    <div class="callout">
+      <h3>How research changed our direction</h3>
+      <ul>
+        <li><strong>From "a recommender" to "an interpreter."</strong> Aidan's raw-vs-interpreted split shaped the core idea: the skier says what they want in their own terms, and the system does the reading of the trail map.</li>
+        <li><strong>Preferences per day, not per account.</strong> Nathaniel's point led to a separate "Today" setting that overrides the long-term profile.</li>
+        <li><strong>The map stays central.</strong> Angelina wanted the map as the visual focus, so routes and recommendations always end on the map.</li>
+        <li><strong>Safety first for cautious skiers.</strong> Andrew's point about people who can't afford to fall made ability a hard limit rather than a soft preference.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROTOTYPES ============ -->
+<section id="prototypes">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">03 · Parallel prototypes</p>
+      <h2>Three ways to show a route</h2>
+      <p>Finding the right route is only half the job: the skier then has to follow it, phone in hand, gloves on, at the top of a lift. We built three versions of the route directions on the same real route, to test different assumptions about what a skier needs to see.</p>
+    </div>
+
+    <p style="max-width:760px">All three use the same backend route and the same map; only the directions panel changes. The route shown is Canyon Express to Broadway Express on green and blue runs: 10 steps, with 2 lifts, 5 named runs, an unnamed connector and 3 short traverses across gaps in the trail data. We varied three things: <strong>how much of the route is shown at once</strong>, <strong>words vs. trail-sign symbols</strong>, and <strong>how big the touch targets are</strong>.</p>
+
+    <div class="protos" style="margin-top:40px">
+      <article class="proto chosen">
+        <header>
+          <p class="tag">Version A · Built in</p>
+          <h3>Step list</h3>
+        </header>
+        <div class="shot">
+          <img alt="Version A: a numbered list of all ten route steps, each with its name, distance and vertical drop" src="prototypes/version_a_step_list.png">
+        </div>
+        <div class="body">
+          <p>Every step as a numbered row ("Ride Canyon Express · 1.7 km · up 380 m"), with A and B at the ends. Tapping a row zooms the map to it, and numbered, named markers sit on the map itself.</p>
+          <p class="assume"><strong>Assumes:</strong> skiers want to see and plan the whole route up front, as text.</p>
+        </div>
+      </article>
+
+      <article class="proto">
+        <header>
+          <p class="tag">Version B</p>
+          <h3>One step at a time</h3>
+        </header>
+        <div class="shot">
+          <img alt="Version B: a large dark card showing step 2 of 10, 'Ski the connector run', with Back and Next buttons" src="prototypes/version_b_step_card.png">
+        </div>
+        <div class="body">
+          <p>One large card per step: a sign symbol, "Ski Wall Street", distance and drop, a "Then: …" preview, and 56 px Back / Next buttons. The map follows the current step.</p>
+          <p class="assume"><strong>Challenges:</strong> that the skier needs the whole route at once. On the slope you may only need the next move, and big buttons work with gloves.</p>
+        </div>
+      </article>
+
+      <article class="proto">
+        <header>
+          <p class="tag">Version C</p>
+          <h3>Trail signs</h3>
+        </header>
+        <div class="shot">
+          <img alt="Version C: the route as a row of sign-shaped chips with green circle, blue square and lift symbols and run names" src="prototypes/version_c_trail_signs.png">
+        </div>
+        <div class="body">
+          <p>The route as a row of sign-shaped chips: ● green, ■ blue, ◆ black, ⇡ lift, ⋯ traverse, each with the run's name and no numbers. Tap a sign to zoom the map.</p>
+          <p class="assume"><strong>Challenges:</strong> that directions must be words and distances. On the mountain skiers navigate by sign symbol and name, so the app could speak that language.</p>
+        </div>
+      </article>
+    </div>
+
+    
+
+    <h3 style="margin:56px 0 20px">How they compare</h3>
+    <div class="table-wrap">
+      <table class="verdict">
+        <thead><tr><th></th><th>A · Step list</th><th>B · One step at a time</th><th>C · Trail signs</th></tr></thead>
+        <tbody>
+          <tr><td>See the whole plan</td><td class="yes">All 10 steps</td><td class="no">One step; 9 taps to reach the end</td><td class="yes">Whole route in ~7 lines</td></tr>
+          <tr><td>Know the next move fast</td><td class="mid">Find your row in the list</td><td class="yes">Large, single instruction</td><td class="yes">Scan for the next sign</td></tr>
+          <tr><td>Judge if a run fits</td><td class="yes">Distance and drop per step</td><td class="yes">Distance and drop, one at a time</td><td class="no">No distances or drops</td></tr>
+          <tr><td>Use with gloves</td><td class="mid">Rows are tappable, list scrolls</td><td class="yes">56 px buttons</td><td class="mid">48 px signs</td></tr>
+          <tr><td>Fit on a phone</td><td class="no">Starts below the fold, under the From/To fields</td><td class="yes">One compact card</td><td class="yes">Compact</td></tr>
+          <tr><td>Unnamed steps</td><td class="mid">Easy to overlook in a long list</td><td class="no">"Ski the connector run" with no context</td><td class="no">Blank "CONNECTOR" and "TRAVERSE" signs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <h3>The version we built in: A, the step list</h3>
+      <p>Version A is the only one that answers both questions skiers bring to the map: <strong>"what is the whole plan?"</strong> (meeting friends at a lodge) and <strong>"what do I do next?"</strong> (tap a row and the map zooms to it). B is best on the slope but hides the plan, and a 10-step route means 9 taps with gloves on. C is the fastest to scan and closest to real signs, but it drops the distances and drops that a cautious beginner like Alex uses to judge whether a run fits. B and C stay in the code behind a URL flag (<code style="color:#fff">?directions=card</code> or <code style="color:#fff">?directions=signs</code>) so we can keep testing them.</p>
+      <p style="margin-top:18px"><strong>What comparing taught us that building one wouldn't have:</strong></p>
+      <ul>
+        <li><strong>The weak point is the content of the steps, not the layout.</strong> Unnamed connectors and gap traverses barely register in a long list. But in the card they become a dead-end instruction, and in the sign row they become blank signs. Better step names ("connector toward Wall Street") would help every version.</li>
+        <li><strong>"Glanceable" and "complete" pull in opposite directions.</strong> Each version gives up one to get the other, which points to a hybrid: A's list with a sign symbol on each row, and B's large card in an on-mountain mode.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GOALS ============ -->
+<section id="goals" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">04 · Design goals</p>
+      <h2>Two goals, one technical insight</h2>
+      <p>Run recommendation can be reframed as personalized path-finding on a graph of the mountain. Runs and lifts are directed edges: runs go downhill, lifts go uphill. Each edge's availability and cost come from the skier's ability and how they feel today.</p>
+    </div>
+
+    <div class="insight">
+      <svg class="graph-svg" viewBox="0 0 520 300" role="img" aria-label="Diagram: a lift edge goes uphill and run edges go downhill; a black run is removed for a skier who only allows green and blue, so the route takes the blue run instead">
+        <rect width="520" height="300" fill="#fff"/>
+        <path d="M20 270 L130 120 L200 160 L300 40 L390 130 L500 90 L500 300 L20 300 Z" fill="#f2f7fb"/>
+        <line x1="70" y1="250" x2="300" y2="60" stroke="#7c3aed" stroke-width="5" stroke-dasharray="10 6"/>
+        <path d="M300 60 C 330 120, 380 160, 420 240" stroke="#202725" stroke-width="6" fill="none" opacity="0.25"/>
+        <line x1="352" y1="135" x2="372" y2="155" stroke="#c0262d" stroke-width="5"/>
+        <line x1="372" y1="135" x2="352" y2="155" stroke="#c0262d" stroke-width="5"/>
+        <path d="M300 60 C 250 120, 300 190, 420 240" stroke="#2169c4" stroke-width="7" fill="none"/>
+        <path d="M420 240 C 300 270, 160 270, 70 250" stroke="#178342" stroke-width="7" fill="none"/>
+        <circle cx="70" cy="250" r="13" fill="#0e9f6e"/><text x="70" y="255" text-anchor="middle" fill="#fff" font-family="Outfit, sans-serif" font-weight="800" font-size="14">A</text>
+        <circle cx="420" cy="240" r="13" fill="#e02424"/><text x="420" y="245" text-anchor="middle" fill="#fff" font-family="Outfit, sans-serif" font-weight="800" font-size="14">B</text>
+        <circle cx="300" cy="60" r="7" fill="#0b2545"/>
+        <text x="150" y="140" fill="#7c3aed" font-family="Inter, sans-serif" font-weight="700" font-size="13" transform="rotate(-40 150 140)">lift: up</text>
+        <text x="392" y="118" fill="#202725" font-family="Inter, sans-serif" font-weight="700" font-size="13">black: removed</text>
+        <text x="200" y="185" fill="#2169c4" font-family="Inter, sans-serif" font-weight="700" font-size="13">blue: allowed</text>
+        <text x="190" y="290" fill="#178342" font-family="Inter, sans-serif" font-weight="700" font-size="13">green: allowed</text>
+      </svg>
+      <div>
+        <h3 style="margin-bottom:12px">Ability changes the graph, not just the ranking</h3>
+        <p>Runs outside the skier's allowed ratings are removed before the search, so a route can never cross them. Everything softer (enjoyment, today's challenge, fall worry, terrain likes, tired legs) changes each run's cost instead.</p>
+        <p>The same request gives different routes for different skiers. From the top of World Cup to the bottom of St. Anton, a green-and-blue skier goes down Terry's Run. Allowing black sends them down Powder Bowl and Andy's Double Gold.</p>
+      </div>
+    </div>
+
+    <article class="goal">
+      <div class="why">
+        <span class="label">Goal 1</span>
+        <h3>A skier profile that adapts to the day</h3>
+        <p>Users create a profile with their experience, ability and preferences, and can quickly change what shifts often, such as whether they want something easy or something that pushes them right now.</p>
+        <p><strong style="color:#fff">Why it matters:</strong> Alex's preferences change "depending on the day," and mood can shift within a single day. A fixed skill level can't tell a tired skier from one who wants to push, so recommendations that ignore this feel generic.</p>
+      </div>
+      <div class="how">
+        <span class="label">How the system reflects it</span>
+        <ul>
+          <li><strong>Three-question onboarding</strong> (about you, ability, what's fun), or "Try the demo as Alex" to skip it.</li>
+          <li><strong>Can ski it vs. enjoy it</strong>, asked separately for each rating, so a strong skier who finds greens boring isn't treated as less able.</li>
+          <li><strong>Today chips</strong> on the Runs and Map pages: <em>Mellow / Cruise / Push me</em> and <em>Tired legs</em>. One tap re-ranks runs and re-plans the route.</li>
+          <li><strong>Today's session</strong> (challenge, energy, terrain wanted, meeting point) overrides the long-term profile for that day only.</li>
+          <li>Optional profile sections (conditions, experience, crew) can be filled in later instead of slowing down sign-up.</li>
+        </ul>
+        <p class="short"><strong>Where it falls short:</strong> "today" is only what the skier tells us. The app doesn't yet know the actual conditions, such as overnight snow, ice or grooming.</p>
+      </div>
+    </article>
+
+    <article class="goal">
+      <div class="why">
+        <span class="label">Goal 2</span>
+        <h3>Personalized run and route recommendations</h3>
+        <p>Users get runs or routes chosen for where they are (or a chosen start), where they want to go, their ability and their preferences.</p>
+        <p><strong style="color:#fff">Why it matters:</strong> Alex has no local knowledge and finds raw data hard to read, so a trail map alone means guessing. Turning that data into a route from "here" to "there" removes the guesswork, and lets Alex meet friends at a set place.</p>
+      </div>
+      <div class="how">
+        <span class="label">How the system reflects it</span>
+        <ul>
+          <li><strong>Point-to-point routes:</strong> pick A and B by search, by tapping the map, or by dropping a pin. Each pin says which end it means ("Bottom of Broadway"), with a Top/Bottom toggle.</li>
+          <li><strong>Routes you can follow:</strong> coloured by difficulty on a 3D map, with numbered step-by-step directions.</li>
+          <li><strong>Recommended runs</strong> when there's no destination in mind: filter by area and terrain, with plain reasons ("You love blues", "Right pitch for today") and a one-tap <em>Route me there</em>.</li>
+          <li><strong>Honest failures:</strong> when no route fits, the app says where it gets stuck and what to try, instead of sending a beginner down a run they ruled out.</li>
+          <li><strong>Run notes</strong> (groomed, moguls, trees, chutes) gathered offline from public sources and used in ranking only when sourced with medium or high confidence.</li>
+        </ul>
+        <p class="short"><strong>Where it falls short:</strong> no live lift-line, grooming or snow data yet; no GPS "you are here"; and some steps follow unnamed connectors or short traverses where the trail data has gaps. Only Mammoth Mountain is supported so far.</p>
+      </div>
+    </article>
+
+    <div class="stats">
+      <div class="stat"><b>197</b><span>runs at Mammoth Mountain</span></div>
+      <div class="stat"><b>28</b><span>operating lifts</span></div>
+      <div class="stat"><b>2,405 / 3,496</b><span>graph nodes / edges, one connected network</span></div>
+      <div class="stat"><b>729 of 756</b><span>lift-to-lift trips routable on green and blue only (all 756 with black)</span></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Trailwise · CS 188 Human-Computer Interaction, Fall 2026 · Group 1: Jason, Allen, Jonathan</div>
+    <div><a href="https://github.com/ucla-cs188-fall26/ski-trail-recommendations">GitHub repository</a> · Trail data: OpenSkiData / © OpenStreetMap contributors</div>
+  </div>
+</footer>
+
+</body>
+</html>
