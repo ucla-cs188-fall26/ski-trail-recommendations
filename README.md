@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Trail%20wise.png" alt="TrailWise logo: a skier carving down a snowy peak under an orange sunset sky" width="240">
+</p>
+
 # Mammoth Mountain ski trail recommendations
 
 A skier says how they ski and how they feel today; the app recommends runs that

@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import styles from './AppShell.module.css';
 
-/** Signed-in layout: page content + bottom tab bar (Mountains · Runs · Map · Profile). */
+/** Signed-in layout: page content + bottom tab bar (Mountains · Runs · Map · Safety · Profile). */
 export function AppShell() {
   const { profile } = useAuth();
   const { pathname } = useLocation();
@@ -14,6 +14,7 @@ export function AppShell() {
     { label: 'Mountains', icon: '⛰', to: '/', active: pathname === '/' },
     { label: 'Runs', icon: '⛷', to: runsHref, active: /^\/m\/[^/]+$/.test(pathname) },
     { label: 'Map', icon: '🗺', to: mapHref, active: /^\/m\/[^/]+\/map$/.test(pathname) },
+    { label: 'Safety', icon: '⛑', to: '/safety', active: pathname === '/safety' },
     { label: 'Profile', icon: '👤', to: '/profile', active: pathname === '/profile' },
   ];
 

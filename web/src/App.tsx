@@ -12,6 +12,7 @@ import { FindMountain } from './pages/FindMountain';
 import { MountainHome } from './pages/MountainHome';
 import { MapRoute } from './pages/MapRoute';
 import { Profile } from './pages/Profile';
+import { Safety } from './pages/Safety';
 
 export function AppRoutes() {
   return (
@@ -34,6 +35,7 @@ export function AppRoutes() {
             <Route path="/" element={<FindMountain />} />
             <Route path="/m/:mountainId" element={<MountainHome />} />
             <Route path="/m/:mountainId/map" element={<MapRoute />} />
+            <Route path="/safety" element={<Safety />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
         </Route>

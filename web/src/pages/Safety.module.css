@@ -1,0 +1,26 @@
+.call {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin: 12px 0;
+  border-radius: 999px; background: var(--danger); color: #fff; font-family: var(--font-head); font-weight: 700;
+  font-size: 1.15rem; text-decoration: none;
+}
+.call:hover { filter: brightness(1.08); }
+.call:focus-visible { box-shadow: var(--focus); outline: none; }
+.tips { margin: 8px 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.partner {
+  margin-top: 16px; padding: 16px; border-radius: var(--radius); background: var(--glacier); border: 2px solid var(--ice);
+}
+.partner h3 { margin: 6px 0 4px; font-size: 1.1rem; }
+.partnerBadge {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+  background: #e3f4ea; color: #0e5a2c; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.codeRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 8px 0 14px; }
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #fff; padding: 2px 8px; border-radius: 6px;
+  border: 1px dashed var(--navy-2); letter-spacing: 0.05em;
+}
+.copy {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--navy-2); background: #fff;
+  color: var(--navy); font-weight: 600; cursor: pointer;
+}
+.copy:focus-visible { box-shadow: var(--focus); outline: none; }

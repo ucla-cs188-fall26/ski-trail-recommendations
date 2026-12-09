@@ -18,10 +18,10 @@ async function open(route: string, patch: ProfilePatch = {}, services: Services 
 }
 
 describe('tab bar', () => {
-  it('shows Mountains, Runs, Map and Profile tabs and marks the current one', async () => {
+  it('shows Mountains, Runs, Map, Safety and Profile tabs and marks the current one', async () => {
     await open('/');
     const nav = await screen.findByRole('navigation', { name: /main/i });
-    for (const name of [/mountains/i, /runs/i, /map/i, /profile/i]) expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
+    for (const name of [/mountains/i, /runs/i, /map/i, /safety/i, /profile/i]) expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /mountains/i })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(within(nav).getByRole('link', { name: /profile/i }));
     await waitForPath('/profile');
@@ -193,6 +193,33 @@ describe('Recommended runs (mountain page)', () => {
   it('the map page handles an unknown mountain too', async () => {
     await open('/m/atlantis/map');
     expect(await screen.findByText(/couldn.t find that mountain/i)).toBeInTheDocument();
+  });
+});
+
+describe('Mountain safety', () => {
+  it('is reachable from the Safety tab', async () => {
+    await open('/');
+    const nav = await screen.findByRole('navigation', { name: /main/i });
+    await userEvent.click(within(nav).getByRole('link', { name: /safety/i }));
+    await waitForPath('/safety');
+    expect(await screen.findByRole('heading', { name: /mountain safety/i })).toBeInTheDocument();
+  });
+
+  it('shows a tap-to-call Mammoth ski patrol number', async () => {
+    await open('/safety');
+    const call = await screen.findByRole('link', { name: /call \(760\) 934-0611/i });
+    expect(call).toHaveAttribute('href', 'tel:+17609340611');
+  });
+
+  it('labels Seaker Sun Co. as a community partner with its link and discount code', async () => {
+    await open('/safety');
+    const partner = await screen.findByRole('complementary', { name: /seaker sun co/i });
+    expect(within(partner).getByText(/community partner/i)).toBeInTheDocument();
+    expect(within(partner).getByText('TRAILWISE')).toBeInTheDocument();
+    expect(within(partner).getByText(/10% off at checkout/i)).toBeInTheDocument();
+    const shop = within(partner).getByRole('link', { name: /seakersunco\.com/i });
+    expect(shop).toHaveAttribute('href', 'https://www.seakersunco.com');
+    expect(shop).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 });
 
