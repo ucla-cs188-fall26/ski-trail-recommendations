@@ -153,6 +153,37 @@
     .insight { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; margin-bottom: 56px; }
     .graph-svg { width: 100%; height: auto; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
 
+    /* Storyboard */
+    .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; counter-reset: frame; }
+    .frame { margin: 0; background: #fff; border: 1px solid var(--glacier); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; counter-increment: frame; }
+    .frame .pic { background: #fff; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 12px; border-bottom: 1px solid var(--glacier); }
+    .frame .pic img { max-height: 100%; width: auto; }
+    .frame figcaption { margin: 0; padding: 16px 20px 20px; color: var(--navy); font-size: 0.95rem; }
+    .frame figcaption::before { content: "Frame " counter(frame); display: block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+    .frame.sketch figcaption::before { content: "Frame " counter(frame) " · UI sketch"; }
+
+    /* Demo */
+    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; }
+    .video { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .video .embed { position: relative; aspect-ratio: 16 / 9; background: var(--navy); }
+    .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .video .body { padding: 20px 22px 24px; }
+    .video .body h3 { margin: 2px 0 10px; }
+    .video .body p { font-size: 0.95rem; }
+    .video .body p:last-child { margin: 0; }
+
+    /* Usability */
+    .obs { margin: 0; padding-left: 1.2em; }
+    .obs li { margin-bottom: 12px; }
+    .obs li strong { display: block; }
+    .obs li span { color: var(--slate); font-size: 0.93rem; }
+    .changes { display: grid; gap: 16px; margin-top: 24px; }
+    .change { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--glacier); border-radius: var(--radius); overflow: hidden; background: #fff; }
+    .change > div { padding: 20px 24px; }
+    .change .problem { background: var(--snow); }
+    .change .label { margin-bottom: 6px; }
+    .change p { margin: 0; }
+
     footer { background: var(--navy); color: #b9cde0; padding: 48px 0; font-size: 0.95rem; }
     footer a { color: #fff; }
     footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
@@ -160,7 +191,8 @@
     @media (max-width: 900px) {
       .protos { grid-template-columns: 1fr; }
       .proto .shot img { max-height: none; }
-      .goal, .insight { grid-template-columns: 1fr; }
+      .goal, .insight, .change { grid-template-columns: 1fr; }
+      .videos { grid-template-columns: 1fr; }
       .tension { grid-template-columns: 1fr; }
       .tension .vs { padding: 4px 0; }
       .persona { grid-template-columns: 1fr; }
@@ -176,9 +208,12 @@
     <a class="brand" href="#top"><span>▲</span> Trailwise</a>
     <ul>
       <li><a href="#problem">Problem</a></li>
-      <li><a href="#research">User research</a></li>
-      <li><a href="#prototypes">Parallel prototypes</a></li>
+      <li><a href="#research">Research</a></li>
+      <li><a href="#storyboard">Storyboard</a></li>
+      <li><a href="#prototypes">Prototypes</a></li>
       <li><a href="#goals">Design goals</a></li>
+      <li><a href="#demo">Demo</a></li>
+      <li><a href="#usability">Usability</a></li>
     </ul>
   </div>
 </nav>
@@ -328,11 +363,45 @@
   </div>
 </section>
 
-<!-- ============ PROTOTYPES ============ -->
-<section id="prototypes">
+<!-- ============ STORYBOARD ============ -->
+<section id="storyboard">
   <div class="wrap">
     <div class="section-head">
-      <p class="num">03 · Parallel prototypes</p>
+      <p class="num">03 · Sketches and storyboard</p>
+      <h2>Alex's day, before and after Trailwise</h2>
+      <p>Our storyboard follows Alex through the two core scenarios: finding runs that suit them, then meeting friends across the mountain. Frames 2 and 4 are our early sketches of the app screens.</p>
+    </div>
+
+    <div class="board">
+      <figure class="frame">
+        <div class="pic"><img src="storyboard/frame-1.jpg" alt="Storyboard frame 1: Alex stands at the base of the mountain with skis, thinking 'I wish I could find some runs that I enjoy'"></div>
+        <figcaption>Alex arrives at a mountain they don't know and wishes they could find runs they'd actually enjoy.</figcaption>
+      </figure>
+      <figure class="frame sketch">
+        <div class="pic"><img src="storyboard/frame-2.jpg" alt="Storyboard frame 2: sketch of the Trailwise Recommended Runs screen with Location (Main, Canyon) and Terrain (Groomed, Park) options above a list of runs"></div>
+        <figcaption>In Trailwise's Recommended Runs, Alex picks a location (Main Lodge) and a terrain type (Groomed) and gets a list of runs that fit.</figcaption>
+      </figure>
+      <figure class="frame">
+        <div class="pic"><img src="storyboard/frame-3.jpg" alt="Storyboard frame 3: Alex stands by the Canyon Express sign as a friend texts 'Meet at Broadway Express'"></div>
+        <figcaption>Later, Alex is at Canyon Express when a friend texts: "Meet at Broadway Express."</figcaption>
+      </figure>
+      <figure class="frame sketch">
+        <div class="pic"><img src="storyboard/frame-4.jpg" alt="Storyboard frame 4: sketch of the Trailwise route screen with From Canyon, To Broadway, green and blue ticked and black unticked, and a blue route from A to B on the mountain"></div>
+        <figcaption>Alex enters From: Canyon and To: Broadway with only green and blue allowed. Trailwise draws a route from A to B that avoids black runs.</figcaption>
+      </figure>
+      <figure class="frame">
+        <div class="pic"><img src="storyboard/frame-5.jpg" alt="Storyboard frame 5: Alex at the mountain saying 'Finally an app that finds runs based on my needs'"></div>
+        <figcaption>"Finally an app that finds runs based on my needs."</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROTOTYPES ============ -->
+<section id="prototypes" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">04 · Parallel prototypes</p>
       <h2>Three ways to show a route</h2>
       <p>Finding the right route is only half the job: the skier then has to follow it, phone in hand, gloves on, at the top of a lift. We built three versions of the route directions on the same real route, to test different assumptions about what a skier needs to see.</p>
     </div>
@@ -383,8 +452,6 @@
       </article>
     </div>
 
-    
-
     <h3 style="margin:56px 0 20px">How they compare</h3>
     <div class="table-wrap">
       <table class="verdict">
@@ -413,10 +480,10 @@
 </section>
 
 <!-- ============ GOALS ============ -->
-<section id="goals" class="alt">
+<section id="goals">
   <div class="wrap">
     <div class="section-head">
-      <p class="num">04 · Design goals</p>
+      <p class="num">05 · Design goals</p>
       <h2>Two goals, one technical insight</h2>
       <p>Run recommendation can be reframed as personalized path-finding on a graph of the mountain. Runs and lifts are directed edges: runs go downhill, lifts go uphill. Each edge's availability and cost come from the skier's ability and how they feel today.</p>
     </div>
@@ -491,6 +558,91 @@
       <div class="stat"><b>28</b><span>operating lifts</span></div>
       <div class="stat"><b>2,405 / 3,496</b><span>graph nodes / edges, one connected network</span></div>
       <div class="stat"><b>729 of 756</b><span>lift-to-lift trips routable on green and blue only (all 756 with black)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DEMO ============ -->
+<section id="demo" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">06 · Demo</p>
+      <h2>Trailwise in action</h2>
+      <p>Two short videos walk through our core usage scenarios on Mammoth Mountain, using the demo profile for Alex (green and blue runs allowed, black avoided).</p>
+    </div>
+
+    <div class="videos">
+      <article class="video">
+        <div class="embed">
+          <iframe src="https://drive.google.com/file/d/16jGJWwGBUkzaSstK7YyL_n4O1XatVka-/preview" title="Scenario 1 demo video" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="body">
+          <span class="label">Scenario 1</span>
+          <h3>Get to the group without guessing</h3>
+          <p>Alex needs to meet friends at a set place. They pick a start and a destination, and Trailwise plans a route using only the runs they can ski, with step-by-step directions.</p>
+          <p><a href="https://drive.google.com/file/d/16jGJWwGBUkzaSstK7YyL_n4O1XatVka-/view?usp=sharing">Open in Google Drive</a></p>
+        </div>
+      </article>
+      <article class="video">
+        <div class="embed">
+          <iframe src="https://drive.google.com/file/d/1w3ikg9uQYCcn3Yf5u2I_gtQLKg0kdyEx/preview" title="Scenario 2 demo video" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div class="body">
+          <span class="label">Scenario 2</span>
+          <h3>What should I ski next around here?</h3>
+          <p>Alex has no destination in mind. They set how they feel today, filter by area and terrain, read why each run is suggested, and tap "Route me there."</p>
+          <p><a href="https://drive.google.com/file/d/1w3ikg9uQYCcn3Yf5u2I_gtQLKg0kdyEx/view?usp=sharing">Open in Google Drive</a></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ USABILITY ============ -->
+<section id="usability">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="num">07 · Usability findings</p>
+      <h2>What two cognitive walkthroughs showed us</h2>
+      <p>We ran two recorded cognitive walkthroughs on the working app. Each participant used the demo profile and worked through two tasks: finding a groomed run near Main Lodge, then getting from Canyon Express to a meeting point at Broadway Express without black runs. We noted every place they hesitated or got stuck, and why.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <span class="label">Walkthrough 1</span>
+        <h3>Where he got stuck</h3>
+        <ol class="obs">
+          <li><strong>Getting from the map back to the run list</strong><span>Asked to find a run near a specific location while on the map, it took him a few seconds to realize he needed the Runs page. The page tabs sit at the bottom of the app and aren't obvious to a new user.</span></li>
+          <li><strong>Finding Main Lodge on the map</strong><span>He was unsure of the map's orientation when looking for Main Lodge, because the lodges aren't marked on the map.</span></li>
+          <li><strong>Filtering by terrain and location</strong><span>He hesitated when looking for a kind of terrain in a specific area. The filters aren't very explicit, and some are hidden behind a horizontal scroll bar.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <span class="label">Walkthrough 2</span>
+        <h3>Where he got stuck</h3>
+        <ol class="obs">
+          <li><strong>Getting from the map back to the run list</strong><span>Like the first participant, he struggled to get from the map to Recommended runs to find a groomed run near Main Lodge.</span></li>
+          <li><strong>Filtering by terrain</strong><span>He had difficulty finding a specific kind of terrain, because the filters aren't immediately obvious and some sit behind a scroll bar.</span></li>
+          <li><strong>What A and B mean</strong><span>He hesitated over the A and B fields. The bold A and B letters stand out, while the "From" and "To" labels are fainter and easy to miss.</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <h3 style="margin-top:56px">What we're changing</h3>
+    <div class="changes">
+      <div class="change">
+        <div class="problem"><span class="label">Problem</span><p>Participants couldn't orient themselves on the map or find Main Lodge.</p></div>
+        <div><span class="label">Planned change</span><p>Add labels for the lodges so the map's orientation is clear.</p></div>
+      </div>
+      <div class="change">
+        <div class="problem"><span class="label">Problem</span><p>The area and terrain filters weren't obvious, and some were hidden behind a scroll bar.</p></div>
+        <div><span class="label">Planned change</span><p>Replace the scrolling rows of filter chips with dropdowns.</p></div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <h3>Did we expect these problems?</h3>
+      <p style="margin:0">We expected trouble with the map, since it's unlabeled and fairly blank. We didn't expect participants to struggle with the terrain and location filters; switching them to dropdowns should make them easier to use.</p>
     </div>
   </div>
 </section>
