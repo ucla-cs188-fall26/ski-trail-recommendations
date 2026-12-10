@@ -5,7 +5,7 @@
 # Mammoth Mountain ski trail recommendations
 
 > **Final submission:** branch `main`, commit
-> [`13ecfd5`](https://github.com/ucla-cs188-fall26/ski-trail-recommendations/commit/13ecfd5).
+> [`2c7d4f3`](https://github.com/ucla-cs188-fall26/ski-trail-recommendations/commit/2c7d4f3).
 > To get started, see [Run the full app](#run-the-full-app).
 
 A skier says how they ski and how they feel today; the app recommends runs that
